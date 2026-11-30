@@ -183,20 +183,32 @@ def _compute_style_profiles(
             continue
         a = raw.setdefault(t, {k: 0.0 for k in (
             "g", "att", "comp", "py", "air", "yac", "p20", "pepa", "sacks_s", "ints",
-            "car", "ry", "r10", "repa",
+            "car", "ry", "r10", "r12", "repa",
+            "cpoe_w", "cpoe_att", "fd", "give", "take", "pen", "pen_yds",
+            "fg_m", "fg_a", "pt_att", "pt_net", "pt_in20",
             "o_att", "o_sacks_s", "o_py", "o_air", "o_yac", "o_p20", "o_pepa",
-            "o_car", "o_ry", "o_r10", "o_repa",
+            "o_car", "o_ry", "o_r10", "o_r12", "o_repa",
+            "o_cpoe_w", "o_cpoe_att", "o_fd",
             "dsacks", "dqbh", "dtfl", "dint", "dpd", "dff",
         )})
         att, sacks_s = _num0(r, "attempts"), _num0(r, "sacks_suffered")
         py, air, yac, p20 = _num0(r, "passing_yards"), _num0(r, "passing_air_yards"), _num0(r, "passing_yards_after_catch"), _num0(r, "passing_20")
         pepa, ints = _num0(r, "passing_epa"), _num0(r, "passing_interceptions")
-        car, ry, r10, repa = _num0(r, "carries"), _num0(r, "rushing_yards"), _num0(r, "rushing_10"), _num0(r, "rushing_epa")
+        car, ry, r10, r12, repa = _num0(r, "carries"), _num0(r, "rushing_yards"), _num0(r, "rushing_10"), _num0(r, "rushing_12"), _num0(r, "rushing_epa")
+        cpoe_val = _opt_float(r.get("passing_cpoe"))
+        fd = _num0(r, "passing_first_downs") + _num0(r, "rushing_first_downs")
+        give = ints + _num0(r, "fumbles_lost_total")
+        take = _num0(r, "def_interceptions") + _num0(r, "fumble_recovery_opp")
+        pen, pen_yds = _num0(r, "penalties"), _num0(r, "penalty_yards")
+        fg_m, fg_a = _num0(r, "fg_made"), _num0(r, "fg_att")
+        pt_att, pt_net, pt_in20 = _num0(r, "pt_att"), _num0(r, "pt_net_yards"), _num0(r, "pt_inside_20")
 
         o_att, o_sacks_s = _num0(opp, "attempts"), _num0(opp, "sacks_suffered")
         o_py, o_air, o_yac, o_p20 = _num0(opp, "passing_yards"), _num0(opp, "passing_air_yards"), _num0(opp, "passing_yards_after_catch"), _num0(opp, "passing_20")
         o_pepa = _num0(opp, "passing_epa")
-        o_car, o_ry, o_r10, o_repa = _num0(opp, "carries"), _num0(opp, "rushing_yards"), _num0(opp, "rushing_10"), _num0(opp, "rushing_epa")
+        o_car, o_ry, o_r10, o_r12, o_repa = _num0(opp, "carries"), _num0(opp, "rushing_yards"), _num0(opp, "rushing_10"), _num0(opp, "rushing_12"), _num0(opp, "rushing_epa")
+        o_cpoe_val = _opt_float(opp.get("passing_cpoe"))
+        o_fd = _num0(opp, "passing_first_downs") + _num0(opp, "rushing_first_downs")
 
         dsacks, dqbh = _num0(r, "def_sacks"), _num0(r, "def_qb_hits")
         dtfl, dint, dpd, dff = _num0(r, "def_tackles_for_loss"), _num0(r, "def_interceptions"), _num0(r, "def_pass_defended"), _num0(r, "def_fumbles_forced")
@@ -204,9 +216,19 @@ def _compute_style_profiles(
         a["g"] += 1
         a["att"] += att; a["comp"] += _num0(r, "completions"); a["py"] += py; a["air"] += air; a["yac"] += yac
         a["p20"] += p20; a["pepa"] += pepa; a["sacks_s"] += sacks_s; a["ints"] += ints
-        a["car"] += car; a["ry"] += ry; a["r10"] += r10; a["repa"] += repa
+        a["car"] += car; a["ry"] += ry; a["r10"] += r10; a["r12"] += r12; a["repa"] += repa
+        if cpoe_val is not None and att > 0:
+            a["cpoe_w"] += cpoe_val * att; a["cpoe_att"] += att
+        a["fd"] += fd; a["give"] += give; a["take"] += take
+        a["pen"] += pen; a["pen_yds"] += pen_yds
+        a["fg_m"] += fg_m; a["fg_a"] += fg_a
+        a["pt_att"] += pt_att; a["pt_net"] += pt_net; a["pt_in20"] += pt_in20
+
         a["o_att"] += o_att; a["o_sacks_s"] += o_sacks_s; a["o_py"] += o_py; a["o_air"] += o_air; a["o_yac"] += o_yac
-        a["o_p20"] += o_p20; a["o_pepa"] += o_pepa; a["o_car"] += o_car; a["o_ry"] += o_ry; a["o_r10"] += o_r10; a["o_repa"] += o_repa
+        a["o_p20"] += o_p20; a["o_pepa"] += o_pepa; a["o_car"] += o_car; a["o_ry"] += o_ry; a["o_r10"] += o_r10; a["o_r12"] += o_r12; a["o_repa"] += o_repa
+        if o_cpoe_val is not None and o_att > 0:
+            a["o_cpoe_w"] += o_cpoe_val * o_att; a["o_cpoe_att"] += o_att
+        a["o_fd"] += o_fd
         a["dsacks"] += dsacks; a["dqbh"] += dqbh; a["dtfl"] += dtfl; a["dint"] += dint; a["dpd"] += dpd; a["dff"] += dff
 
         db = max(1.0, att + sacks_s)
@@ -228,35 +250,67 @@ def _compute_style_profiles(
     if len(raw) < 16:
         return {}, {}
 
+    for t in game_logs:
+        game_logs[t].sort(key=lambda x: x["week"])
+
     # Compute per-team rate metrics
     metrics: dict[str, dict[str, float]] = {}
     for t, a in raw.items():
+        g_cnt = max(1.0, a["g"])
         db = max(1.0, a["att"] + a["sacks_s"])
         plays = max(1.0, db + a["car"])
         odb = max(1.0, a["o_att"] + a["o_sacks_s"])
         oplays = max(1.0, odb + a["o_car"])
+        off_epa = (a["pepa"] + a["repa"]) / plays
+        def_epa_allowed = (a["o_pepa"] + a["o_repa"]) / oplays
+        rec3 = game_logs.get(t, [])[-3:]
+        recent_off_epa = float(np.mean([x["off_epa"] for x in rec3])) if rec3 else off_epa
+        recent_def_epa = float(np.mean([x["def_epa_allowed"] for x in rec3])) if rec3 else def_epa_allowed
+        season_net_epa = off_epa - def_epa_allowed
+        recent_net_epa = recent_off_epa - recent_def_epa
         metrics[t] = {
             "pass_rate": db / plays,
             "adot": a["air"] / max(1.0, a["att"]),
             "yac_share": a["yac"] / max(1.0, a["py"]),
             "exp_pass_rate": a["p20"] / max(1.0, a["att"]),
             "chunk_rush_rate": a["r10"] / max(1.0, a["car"]),
+            "exp_play_rate": (a["p20"] + a["r12"]) / plays,
+            "cpoe": a["cpoe_w"] / max(1.0, a["cpoe_att"]),
+            "fd_rate": a["fd"] / plays,
             "pass_epa": a["pepa"] / db,
             "rush_epa": a["repa"] / max(1.0, a["car"]),
-            "off_epa": (a["pepa"] + a["repa"]) / plays,
+            "off_epa": off_epa,
             "sack_rate": a["sacks_s"] / db,
             "int_rate": a["ints"] / max(1.0, a["att"]),
+            "giveaways_pg": a["give"] / g_cnt,
+            "takeaways_pg": a["take"] / g_cnt,
+            "to_margin_pg": (a["take"] - a["give"]) / g_cnt,
+            "pen_pg": a["pen"] / g_cnt,
+            "pen_yds_pg": a["pen_yds"] / g_cnt,
+            "fg_pct": (a["fg_m"] / a["fg_a"]) if a["fg_a"] >= 1.0 else 0.84,
+            "punt_net": (a["pt_net"] / a["pt_att"]) if a["pt_att"] >= 1.0 else 42.0,
+            "punt_in20_rate": (a["pt_in20"] / a["pt_att"]) if a["pt_att"] >= 1.0 else 0.40,
             "pressure_rate": (a["dsacks"] + a["dqbh"]) / odb,
             "def_sack_rate": a["dsacks"] / odb,
             "tfl_rate": a["dtfl"] / max(1.0, a["o_car"]),
             "ballhawk_rate": (a["dint"] + a["dpd"]) / max(1.0, a["o_att"]),
             "havoc_rate": (a["dsacks"] + a["dtfl"] + a["dint"] + a["dff"]) / oplays,
             "opp_exp_pass_rate": a["o_p20"] / max(1.0, a["o_att"]),
+            "opp_exp_play_rate": (a["o_p20"] + a["o_r12"]) / oplays,
+            "opp_cpoe": a["o_cpoe_w"] / max(1.0, a["o_cpoe_att"]),
+            "opp_fd_rate": a["o_fd"] / oplays,
             "opp_adot": a["o_air"] / max(1.0, a["o_att"]),
             "opp_yac_share": a["o_yac"] / max(1.0, a["o_py"]),
             "opp_pass_epa": a["o_pepa"] / odb,
             "opp_rush_epa": a["o_repa"] / max(1.0, a["o_car"]),
-            "def_epa_allowed": (a["o_pepa"] + a["o_repa"]) / oplays,
+            "def_epa_allowed": def_epa_allowed,
+            "recent_off_epa": recent_off_epa,
+            "recent_def_epa": recent_def_epa,
+            "recent_net_epa": recent_net_epa,
+            "season_net_epa": season_net_epa,
+            "trend_off": recent_off_epa - off_epa,
+            "trend_def": def_epa_allowed - recent_def_epa,
+            "trend_net": recent_net_epa - season_net_epa,
         }
 
     # League-wide z-scores & top-10 style buckets
@@ -523,6 +577,65 @@ def _one_side_matchup(
             f"allowing {def_vs['epa']:+.2f} EPA/play (season avg {dm['def_epa_allowed']:+.2f})."
         )
 
+    # 4 concrete offense-vs-defense tactical matchup metrics (normalized via league z-scores)
+    def _mk_clash(cid: str, label: str, off_val: str, off_sub: str, def_val: str, def_sub: str, adv_z: float) -> dict:
+        off_share = int(round(max(14.0, min(86.0, 50.0 + adv_z * 18.0))))
+        if adv_z >= 0.45:
+            et, elbl = off_team, f"{off_team} Off"
+        elif adv_z <= -0.45:
+            et, elbl = def_team, f"{def_team} Def"
+        else:
+            et, elbl = "", "Even"
+        return {
+            "id": cid, "label": label,
+            "off_val": off_val, "off_sub": off_sub,
+            "def_val": def_val, "def_sub": def_sub,
+            "off_share": off_share,
+            "edge_team": et, "edge_label": elbl,
+        }
+
+    prot_tag = "Elite" if oz["sack_rate"] <= -0.65 else "Leaky" if oz["sack_rate"] >= 0.65 else "Steady"
+    metric_clashes = [
+        _mk_clash(
+            "cpoe", "Air accuracy (CPOE)",
+            f"{om['cpoe']:+.1f}%", f"aDOT {om['adot']:.1f} yds",
+            f"{dm['opp_cpoe']:+.1f}%", f"{dm['ballhawk_rate'] * 100:.0f}% INT/PBU",
+            0.5 * (oz["cpoe"] + dz["opp_cpoe"]),
+        ),
+        _mk_clash(
+            "chains", "Move the chains (1st-dn %)",
+            f"{om['fd_rate'] * 100:.1f}%", f"{om['off_epa']:+.2f} EPA/pl",
+            f"{dm['opp_fd_rate'] * 100:.1f}%", f"{dm['def_epa_allowed']:+.2f} EPA all.",
+            0.5 * (oz["fd_rate"] + dz["opp_fd_rate"]),
+        ),
+        _mk_clash(
+            "explosive", "Big-play threat",
+            f"{om['exp_play_rate'] * 100:.1f}%", f"{om['exp_pass_rate'] * 100:.1f}% 20+p · {om['chunk_rush_rate'] * 100:.0f}% 10+r",
+            f"{dm['opp_exp_play_rate'] * 100:.1f}%", f"{dm['opp_exp_pass_rate'] * 100:.1f}% 20+p all.",
+            0.5 * (oz["exp_play_rate"] + dz["opp_exp_play_rate"]),
+        ),
+        _mk_clash(
+            "trenches", "Trenches (sack vs press.)",
+            f"{om['sack_rate'] * 100:.1f}%", f"Sack rate · {prot_tag}",
+            f"{dm['pressure_rate'] * 100:.0f}%", f"Press · {dm['tfl_rate'] * 100:.0f}% TFL",
+            0.5 * (-oz["sack_rate"] - dz["pressure_rate"]),
+        ),
+    ]
+
+    # Last-3-game momentum signals for this unit matchup
+    off_tr = round(om["trend_off"], 2)
+    def_tr = round(dm["trend_def"], 2)
+    off_form = {
+        "recent": round(om["recent_off_epa"], 2),
+        "trend": off_tr,
+        "tag": "Hot" if off_tr >= 0.06 else "Cooling" if off_tr <= -0.06 else "",
+    }
+    def_form = {
+        "recent": round(dm["recent_def_epa"], 2),
+        "trend": def_tr,
+        "tag": "Hot" if def_tr >= 0.06 else "Cooling" if def_tr <= -0.06 else "",
+    }
+
     return {
         "title": f"When {off_team} has the ball",
         "off_team": off_team,
@@ -531,6 +644,9 @@ def _one_side_matchup(
         "def_scheme": ds_["def_label"],
         "edge_team": edge_team,
         "edge_label": edge_label,
+        "metric_clashes": metric_clashes,
+        "off_form": off_form,
+        "def_form": def_form,
         "clash": clash,
         "track_record": " ".join(track_bits) if track_bits else f"First real test of this style pairing in {off_team}'s and {def_team}'s schedule.",
         "watch_for": watch_for,
@@ -552,6 +668,62 @@ def _build_style_matchups(
     return [
         _one_side_matchup(away, home, g.get("away_qb_name") or "", styles, h2h_logs, g["week"], -sp if sp is not None else None, 100 - home_win_prob),
         _one_side_matchup(home, away, g.get("home_qb_name") or "", styles, h2h_logs, g["week"], sp, home_win_prob),
+    ]
+
+
+def _build_hidden_edges(g: dict, styles: dict[str, dict]) -> list[dict]:
+    """Build 4 head-to-head game-script edges: turnovers, last-3 momentum, discipline, and special teams."""
+    away, home = g["away_team"], g["home_team"]
+    if away not in styles or home not in styles:
+        return []
+    am, az = styles[away]["metrics"], styles[away]["z"]
+    hm, hz = styles[home]["metrics"], styles[home]["z"]
+
+    def _mk_edge(eid: str, label: str, a_val: str, a_sub: str, h_val: str, h_sub: str, adv_away_z: float) -> dict:
+        away_share = int(round(max(14.0, min(86.0, 50.0 + adv_away_z * 16.0))))
+        if adv_away_z >= 0.5:
+            et, elbl = away, f"Edge: {away}"
+        elif adv_away_z <= -0.5:
+            et, elbl = home, f"Edge: {home}"
+        else:
+            et, elbl = "", "Even"
+        return {
+            "id": eid, "label": label,
+            "away_team": away, "home_team": home,
+            "away_val": a_val, "away_sub": a_sub,
+            "home_val": h_val, "home_sub": h_sub,
+            "away_share": away_share,
+            "edge_team": et, "edge_label": elbl,
+        }
+
+    def _trend_arrow(v: float) -> str:
+        return f"↑ {v:+.2f}" if v >= 0.04 else f"↓ {v:+.2f}" if v <= -0.04 else f"→ {v:+.2f}"
+
+    return [
+        _mk_edge(
+            "turnovers", "Turnover battle",
+            f"{am['to_margin_pg']:+.2f}/g", f"{am['takeaways_pg']:.1f} take · {am['giveaways_pg']:.1f} give",
+            f"{hm['to_margin_pg']:+.2f}/g", f"{hm['takeaways_pg']:.1f} take · {hm['giveaways_pg']:.1f} give",
+            az["to_margin_pg"] - hz["to_margin_pg"],
+        ),
+        _mk_edge(
+            "momentum", "Last-3 form (net EPA)",
+            f"{am['recent_net_epa']:+.2f}", f"Yr {am['season_net_epa']:+.2f} · {_trend_arrow(am['trend_net'])}",
+            f"{hm['recent_net_epa']:+.2f}", f"Yr {hm['season_net_epa']:+.2f} · {_trend_arrow(hm['trend_net'])}",
+            az["recent_net_epa"] - hz["recent_net_epa"],
+        ),
+        _mk_edge(
+            "discipline", "Discipline (penalties)",
+            f"{am['pen_yds_pg']:.0f} yds/g", f"{am['pen_pg']:.1f} flags/g",
+            f"{hm['pen_yds_pg']:.0f} yds/g", f"{hm['pen_pg']:.1f} flags/g",
+            hz["pen_yds_pg"] - az["pen_yds_pg"],
+        ),
+        _mk_edge(
+            "special_teams", "Special teams",
+            f"{am['fg_pct'] * 100:.0f}% FG", f"{am['punt_net']:.1f} net · {am['punt_in20_rate'] * 100:.0f}% in-20",
+            f"{hm['fg_pct'] * 100:.0f}% FG", f"{hm['punt_net']:.1f} net · {hm['punt_in20_rate'] * 100:.0f}% in-20",
+            0.5 * ((az["fg_pct"] + az["punt_net"]) - (hz["fg_pct"] + hz["punt_net"])),
+        ),
     ]
 
 
@@ -1623,6 +1795,7 @@ def build_watch_data(
         home_wp_mkt = round(_spread_to_prob(proj_spread) * 100)
         hook, why_notes = _build_why_watch(g, hp, ap, imp, drivers, prior, styles, coaches)
         style_matchups = _build_style_matchups(g, styles, h2h_logs, proj_spread, home_wp_mkt)
+        hidden_edges = _build_hidden_edges(g, styles)
         targets = _prediction_targets(g, hp, ap, imp, drivers_by_id)
 
         # Optional custom editorial override from models/watch_notes.json
@@ -1678,6 +1851,7 @@ def build_watch_data(
             "hook": hook,
             "why_watch": why_notes,
             "style_matchups": style_matchups,
+            "hidden_edges": hidden_edges,
             "drivers": drivers,
             "implications": imp,
             "predict": targets,

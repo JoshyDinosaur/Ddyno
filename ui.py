@@ -733,6 +733,26 @@ textarea{width:100%;min-height:120px;background:var(--card);color:var(--fg);bord
 .wtrack b{color:var(--fg);font-weight:600}
 .wwatchfor{margin-top:10px;padding:9px 12px;border-left:3px solid var(--acc);border-radius:0 8px 8px 0;background:rgba(88,166,255,.07);font-size:.87rem;line-height:1.46;color:var(--fg)}
 .wwatchfor b{display:block;font-size:.76rem;color:var(--acc);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+.wclashes,.wedges{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+.wclash{background:var(--card);border:1px solid var(--hair);border-radius:9px;padding:9px 11px;font-variant-numeric:tabular-nums}
+.wclash-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.wclash-lbl{font-size:.76rem;font-weight:700;color:var(--mute);letter-spacing:.01em}
+.wclash-hd .pill{font-size:.7rem;padding:1px 7px;min-width:0}
+.wclash-bar{position:relative;height:4px;border-radius:2px;overflow:hidden;background:var(--hair);margin-bottom:7px}
+.wclash-bar i{display:block;height:100%}
+.wclash-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--bg);opacity:.85}
+.wclash-vals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.wclash-side{display:flex;flex-direction:column;gap:1px;min-width:0}
+.wclash-side.r{text-align:right;align-items:flex-end}
+.wclash-num{display:inline-flex;align-items:center;gap:5px;font-size:.86rem;font-weight:800;color:var(--fg);white-space:nowrap}
+.wclash-num .dot{width:7px;height:7px}
+.wclash-sub{font-size:.73rem;color:var(--mute);line-height:1.25}
+.wform-tag{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:6px;border:1px solid var(--hair);font-variant-numeric:tabular-nums}
+.wform-tag.hot{color:var(--up);background:rgba(46,204,113,.1);border-color:rgba(46,204,113,.25)}
+.wform-tag.cold{color:var(--down);background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.25)}
+.wedges-wrap{margin-top:16px;padding-top:14px;border-top:1px solid var(--hair)}
+.wedges-wrap h4{margin:0 0 2px;font-size:.92rem;font-weight:800}
+.wedges-wrap .note{margin:0 0 10px}
 
 /* watch track record */
 .wtabs{margin:18px 0 0}
@@ -809,7 +829,7 @@ button.scheme-link:hover{color:var(--acc);border-bottom-color:var(--acc)}
 @media(min-width:700px){
   .fig{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center}
   .row{padding:14px 10px}
-  .wimp-grid,.tsides{grid-template-columns:1fr 1fr}
+  .wimp-grid,.tsides,.wclashes,.wedges{grid-template-columns:1fr 1fr}
 }
 @media(max-width:519px){.row .spark{display:none}.row{grid-template-columns:minmax(0,1fr) auto}.wversus,.tcards{grid-template-columns:1fr}.tgame-hd{grid-template-columns:44px minmax(0,1fr)}.tgame-rt{grid-column:2;justify-content:flex-start}}
 @media(min-width:980px){
@@ -1571,8 +1591,30 @@ function drawDetail(){
   });
   box.appendChild(why);
 
-  /* 3. Matchup & Play Style (Schemes, Analytical Clash, Track Record, What to Watch For) */
+  /* 3. Matchup & Play Style (Schemes, Tactical Matchup Metrics, Analytical Clash, Track Record, Hidden Edges) */
   if((g.style_matchups||[]).length){
+    const clashTile=(lbl,lt,lv,ls,rt,rv,rs,lShare,edgeTeam,edgeLbl,offDef)=>{
+      const box=el('div','wclash');
+      const chd=el('div','wclash-hd');
+      chd.appendChild(el('span','wclash-lbl',lbl));
+      const pCls=offDef?(edgeTeam===lt?'up':edgeTeam===rt?'strong':'flat'):(edgeTeam?'strong':'flat');
+      chd.appendChild(el('span','pill '+pCls,edgeLbl));
+      box.appendChild(chd);
+      const bar=el('div','wclash-bar'),fill=el('i');
+      bar.style.background=TCOL(rt);
+      fill.style.width=Math.max(12,Math.min(88,lShare))+'%';
+      fill.style.background=TCOL(lt);
+      bar.appendChild(fill);box.appendChild(bar);
+      const vals=el('div','wclash-vals');
+      const sL=el('div','wclash-side'),nL=el('div','wclash-num');
+      nL.appendChild(dot(lt));nL.appendChild(document.createTextNode(lt+' '+lv));
+      sL.appendChild(nL);if(ls)sL.appendChild(el('div','wclash-sub',ls));
+      const sR=el('div','wclash-side r'),nR=el('div','wclash-num');
+      nR.appendChild(document.createTextNode(rv+' '+rt));nR.appendChild(dot(rt));
+      sR.appendChild(nR);if(rs)sR.appendChild(el('div','wclash-sub',rs));
+      vals.appendChild(sL);vals.appendChild(sR);box.appendChild(vals);
+      return box;
+    };
     const stSec=el('section','card blk');
     stSec.appendChild(el('h3',null,'Matchup & play style'));
     stSec.appendChild(el('p','note','Tap any scheme pill for its playbook breakdown, on-field example, and formation graphic.'));
@@ -1587,9 +1629,22 @@ function drawDetail(){
       c.appendChild(hd);
       const bar=el('div','wscheme-bar');
       bar.appendChild(schemeBtn(m.off_scheme,m.off_team+' Off: '+m.off_scheme,'wscheme'));
+      if(m.off_form&&m.off_form.tag){
+        const isHot=m.off_form.tag==='Hot';
+        bar.appendChild(el('span','wform-tag '+(isHot?'hot':'cold'),m.off_team+' Off '+(isHot?'↑':'↓')+' '+(m.off_form.trend>0?'+':'')+m.off_form.trend.toFixed(2)+' L3'));
+      }
       bar.appendChild(el('span','wscheme-vs','vs'));
       bar.appendChild(schemeBtn(m.def_scheme,m.def_team+' Def: '+m.def_scheme,'wscheme'));
+      if(m.def_form&&m.def_form.tag){
+        const isHot=m.def_form.tag==='Hot';
+        bar.appendChild(el('span','wform-tag '+(isHot?'hot':'cold'),m.def_team+' Def '+(isHot?'↑':'↓')+' '+(m.def_form.trend>0?'+':'')+m.def_form.trend.toFixed(2)+' L3'));
+      }
       c.appendChild(bar);
+      if((m.metric_clashes||[]).length){
+        const cg=el('div','wclashes');
+        m.metric_clashes.forEach(x=>cg.appendChild(clashTile(x.label,m.off_team,x.off_val,x.off_sub,m.def_team,x.def_val,x.def_sub,x.off_share,x.edge_team,x.edge_label,true)));
+        c.appendChild(cg);
+      }
       c.appendChild(el('p','wstyle-clash',m.clash));
       if(m.track_record){
         const tr=el('div','wtrack');
@@ -1606,6 +1661,15 @@ function drawDetail(){
       slist.appendChild(c);
     });
     stSec.appendChild(slist);
+    if((g.hidden_edges||[]).length){
+      const ew=el('div','wedges-wrap');
+      ew.appendChild(el('h4',null,'Hidden edges & recent form'));
+      ew.appendChild(el('p','note','Turnovers, last-3 momentum, penalties, and special teams that swing tight NFL games.'));
+      const eg=el('div','wedges');
+      g.hidden_edges.forEach(x=>eg.appendChild(clashTile(x.label,x.away_team,x.away_val,x.away_sub,x.home_team,x.home_val,x.home_sub,x.away_share,x.edge_team,x.edge_label,false)));
+      ew.appendChild(eg);
+      stSec.appendChild(ew);
+    }
     box.appendChild(stSec);
   }
 
