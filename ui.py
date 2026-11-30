@@ -837,12 +837,71 @@ button.scheme-link:hover{color:var(--acc);border-bottom-color:var(--acc)}
 .sbox b{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
 .sbox.ok b{color:var(--up)}.sbox.cnt b{color:var(--down)}
 .sbox p{font-size:.86rem;line-height:1.45;color:var(--fg);opacity:.9}
+.splay-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;border:1px solid var(--line);background:var(--raise);color:var(--fg);font:inherit;font-size:.75rem;font-weight:700;cursor:pointer;transition:border-color .14s ease,background .14s ease}
+.splay-btn:hover{border-color:var(--acc);background:rgba(88,166,255,.14);color:var(--acc)}
+.mboard{margin:10px 0;border-radius:11px;overflow:hidden;border:1px solid var(--hair);background:#0f1d17}
+.mboard-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:7px 11px;background:rgba(13,17,23,.82);border-bottom:1px solid var(--hair);font-size:.75rem;color:var(--mute)}
+.mboard-bar b{color:var(--fg);font-weight:700}
+.mboard-bar .mleg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mboard-bar .mleg span{display:inline-flex;align-items:center;gap:4px}
+.mboard svg{display:block;width:100%;height:auto}
+@keyframes snapDraw{to{stroke-dashoffset:0}}
+@keyframes snapPulse{0%{r:4;opacity:.95}100%{r:14;opacity:0}}
+.s-pulse{fill:none;stroke:#f2c14e;stroke-width:2;opacity:0}
+.s-pulse.go{animation:snapPulse .9s ease-out 1}
+.sperf{margin-top:12px;padding:12px 14px;border-radius:11px;background:var(--raise);border:1px solid var(--hair)}
+.sperf h4{margin:0 0 8px;font-size:.78rem;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.03em}
+.sperf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.sperf-k{background:var(--card);border:1px solid var(--hair);border-radius:8px;padding:7px 9px}
+.sperf-k span{display:block;font-size:.7rem;color:var(--mute)}
+.sperf-k b{font-size:1rem;font-weight:800;color:var(--fg)}
+.sperf-match{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--mute)}
+.sperf-match b{color:var(--fg)}
+
+/* track record advanced verification views */
+.tchart-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.tseries{display:flex;flex-wrap:wrap;gap:6px}
+.tseries-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--hair);background:var(--raise);color:var(--mute);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;transition:border-color .14s,color .14s}
+.tseries-btn i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tseries-btn[aria-pressed="true"]{color:var(--fg);border-color:var(--line);background:rgba(255,255,255,.05)}
+.tchart-box{border:1px solid var(--hair);border-radius:11px;background:var(--raise);padding:10px 10px 6px}
+.tchart-box svg{display:block;width:100%;height:auto}
+.tchart-tip{margin-top:8px;padding:7px 11px;border-radius:8px;background:var(--card);border:1px solid var(--hair);font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.tchart-tip b{color:var(--fg)}
+.tmver-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:12px}
+.tmver-col{background:var(--raise);border:1px solid var(--hair);border-radius:11px;padding:13px 15px}
+.tmver-col h4{margin:0 0 2px;font-size:.88rem;font-weight:800}
+.tmver-col .note{margin:0 0 10px;font-size:.78rem}
+.tmver-row{padding:8px 0;border-top:1px solid var(--hair);font-variant-numeric:tabular-nums}
+.tmver-row:first-of-type{border-top:0;padding-top:2px}
+.tmver-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.84rem;font-weight:700;margin-bottom:5px}
+.tmver-top small{color:var(--mute);font-size:.74rem;font-weight:500}
+.tmver-bars{display:flex;flex-direction:column;gap:4px}
+.tmver-line{display:grid;grid-template-columns:82px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:.75rem;color:var(--mute)}
+.tmver-tr{position:relative;height:7px;border-radius:4px;background:var(--card);overflow:hidden}
+.tmver-tr i{display:block;height:100%;border-radius:4px}
+.tmver-tr::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--fg);opacity:.3}
+.tmver-pct{text-align:right;font-weight:700;color:var(--fg)}
+.hmap-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.hmap-wrap{overflow-x:auto;margin-top:8px;border:1px solid var(--hair);border-radius:10px;background:var(--raise)}
+.hmap{width:100%;border-collapse:collapse;font-size:.76rem;font-variant-numeric:tabular-nums}
+.hmap th,.hmap td{border:1px solid var(--hair);padding:6px 6px;text-align:center}
+.hmap th{background:var(--card);color:var(--mute);font-weight:700;font-size:.71rem;line-height:1.2;vertical-align:bottom}
+.hmap th:first-child,.hmap td:first-child{text-align:left;position:sticky;left:0;z-index:2;background:var(--card);min-width:142px;max-width:170px;padding:6px 9px}
+.hmap th button.scheme-link{font-size:.71rem;line-height:1.2}
+.hmap td:first-child button.scheme-link{font-size:.75rem}
+.hmap-btn{width:100%;min-width:56px;min-height:38px;border:0;border-radius:6px;padding:4px 3px;color:var(--fg);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .1s ease,box-shadow .14s ease}
+.hmap-btn:hover{transform:scale(1.04);box-shadow:0 0 0 1.5px var(--acc)}
+.hmap-btn b{font-size:.78rem;font-weight:800;line-height:1.1}
+.hmap-btn span{font-size:.66rem;color:rgba(230,237,243,.72);line-height:1}
+.hmap-empty{color:var(--mute);opacity:.35;font-size:.74rem}
+.tfilter-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(88,166,255,.14);border:1px solid rgba(88,166,255,.35);color:var(--acc);font-size:.78rem;font-weight:700;cursor:pointer}
 @media(min-width:640px){.smodal{align-items:center;padding:24px}.sgrid{grid-template-columns:1fr 1fr}}
 
 @media(min-width:700px){
   .fig{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center}
   .row{padding:14px 10px}
-  .wimp-grid,.tsides,.wclashes,.wedges{grid-template-columns:1fr 1fr}
+  .wimp-grid,.tsides,.wclashes,.wedges,.tmver-grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:519px){.row .spark{display:none}.row{grid-template-columns:minmax(0,1fr) auto}.wversus,.tcards{grid-template-columns:1fr}.tgame-hd{grid-template-columns:44px minmax(0,1fr)}.tgame-rt{grid-column:2;justify-content:flex-start}}
 @media(min-width:980px){
@@ -1321,79 +1380,153 @@ const wide=()=>matchMedia('(min-width:980px)').matches;
 const FILTERS=['All','High Leverage','Toss-ups','Shootouts','Divisional','Primetime'];
 let slate=null,tag='All',selId=null,branch='home';
 
-/* Playbook Chalkboard SVG Renderer */
-function drawPlaybookSVG(diag,side){
-  const s=sv('svg',{viewBox:'0 0 360 210',role:'img','aria-label':'Formation and play diagram'});
+/* Playbook & Live Matchup Chalkboard SVG Renderer */
+let svgUid=0;
+function drawPlaybookSVG(diag,side,opts){
+  opts=opts||{};
+  const uid=++svgUid;
+  const offCol=opts.offCol||'#58a6ff';
+  const defCol=opts.defCol||'#ff7b72';
+  const both=side==='both';
+  const s=sv('svg',{viewBox:'0 0 360 210',role:'img','aria-label':opts.aria||'Formation and play diagram'});
   const defs=sv('defs',{});
-  const mkArrow=(id,col)=>{
+  const mkArrow=(k,col)=>{
+    const id='ar-'+uid+'-'+k;
     const m=sv('marker',{id,viewBox:'0 0 10 10',refX:'7',refY:'5',markerWidth:'5.5',markerHeight:'5.5',orient:'auto-start-reverse'});
     m.appendChild(sv('path',{d:'M1,1.5 L9,5 L1,8.5 Z',fill:col}));
     defs.appendChild(m);
+    return 'url(#'+id+')';
   };
-  mkArrow('ar-pri','#f2c14e');mkArrow('ar-rt','#58a6ff');mkArrow('ar-fk','#f0883e');mkArrow('ar-blz','#ff7b72');mkArrow('ar-drp','#79c0ff');
+  const mPri=mkArrow('pri','#f2c14e'),mRt=mkArrow('rt',offCol),mFk=mkArrow('fk','#f0883e'),mBlz=mkArrow('blz',defCol),mDrp=mkArrow('drp',both?defCol:'#79c0ff');
   s.appendChild(defs);
 
-  /* Turf stripes + yard lines + hash marks + LOS */
+  /* Turf stripes + yard lines + sideline yard numbers + hash marks + LOS */
   s.appendChild(sv('rect',{x:0,y:0,width:360,height:210,fill:'#0f1d17'}));
   for(let y=22;y<202;y+=40)s.appendChild(sv('rect',{x:0,y,width:360,height:20,fill:'#13241c'}));
+  const yLbl={42:'20',82:'10',162:'10'};
   for(let y=22;y<=182;y+=20){
     s.appendChild(sv('line',{x1:10,y1:y,x2:350,y2:y,stroke:'rgba(230,237,243,.09)','stroke-width':'1'}));
     s.appendChild(sv('line',{x1:130,y1:y-3,x2:130,y2:y+3,stroke:'rgba(230,237,243,.16)','stroke-width':'1'}));
     s.appendChild(sv('line',{x1:230,y1:y-3,x2:230,y2:y+3,stroke:'rgba(230,237,243,.16)','stroke-width':'1'}));
+    if(yLbl[y]){
+      s.appendChild(sv('text',{x:16,y:y-3,fill:'rgba(230,237,243,.17)','font-size':'7.5','font-weight':'700'},yLbl[y]));
+      s.appendChild(sv('text',{x:344,y:y-3,fill:'rgba(230,237,243,.17)','font-size':'7.5','font-weight':'700','text-anchor':'end'},yLbl[y]));
+    }
   }
-  s.appendChild(sv('line',{x1:10,y1:122,x2:350,y2:122,stroke:'rgba(230,237,243,.34)','stroke-width':'1.4','stroke-dasharray':'5 4'}));
+  s.appendChild(sv('line',{x1:10,y1:122,x2:350,y2:122,stroke:'rgba(230,237,243,.36)','stroke-width':'1.4','stroke-dasharray':'5 4'}));
   s.appendChild(sv('text',{x:14,y:118,fill:'rgba(230,237,243,.45)','font-size':'7.5','font-weight':'700'},'LOS'));
 
   /* Coverage zones (if any) */
   (diag.zones||[]).forEach(z=>{
-    s.appendChild(sv('ellipse',{cx:z.cx,cy:z.cy,rx:z.rx,ry:z.ry,fill:'rgba(88,166,255,.14)',stroke:'rgba(121,192,255,.45)','stroke-width':'1.1','stroke-dasharray':'4 3'}));
-    if(z.lbl)s.appendChild(sv('text',{x:z.cx,y:z.cy+3,fill:'rgba(195,228,255,.85)','font-size':'8.5','font-weight':'700','text-anchor':'middle'},z.lbl));
+    s.appendChild(sv('ellipse',{cx:z.cx,cy:z.cy,rx:z.rx,ry:z.ry,fill:both?defCol:'rgba(88,166,255,.14)','fill-opacity':both?'0.12':'1',stroke:both?defCol:'rgba(121,192,255,.45)','stroke-opacity':both?'0.42':'1','stroke-width':'1.1','stroke-dasharray':'4 3'}));
+    if(z.lbl)s.appendChild(sv('text',{x:z.cx,y:z.cy+3,fill:'rgba(230,237,243,.78)','font-size':'8','font-weight':'700','text-anchor':'middle'},z.lbl));
   });
 
   /* Routes, blocks, fakes, blitzes, and drops */
   const RSTYLE={
-    primary:{col:'#f2c14e',w:'2.5',mark:'url(#ar-pri)'},
-    route:{col:'#58a6ff',w:'1.9',mark:'url(#ar-rt)'},
-    fake:{col:'#f0883e',w:'1.7',dash:'4 3',mark:'url(#ar-fk)'},
-    block:{col:'#3fb950',w:'1.8'},
-    blitz:{col:'#ff7b72',w:'2.3',mark:'url(#ar-blz)'},
-    drop:{col:'#79c0ff',w:'1.7',dash:'4 3',mark:'url(#ar-drp)'},
+    primary:{col:'#f2c14e',w:'2.5',mark:mPri,phase:2},
+    route:{col:offCol,w:'1.9',mark:mRt,phase:2},
+    fake:{col:'#f0883e',w:'1.7',dash:'4 3',mark:mFk,phase:0},
+    block:{col:'#3fb950',w:'1.8',phase:1},
+    blitz:{col:defCol,w:'2.2',mark:mBlz,phase:1},
+    drop:{col:both?defCol:'#79c0ff',w:'1.6',dash:'4 3',mark:mDrp,phase:1},
   };
+  let priEnd=null;
   (diag.routes||[]).forEach(r=>{
     const st=RSTYLE[r.kind]||RSTYLE.route;
     const pts=r.pts||[];if(pts.length<2)return;
     const d='M'+pts.map(p=>p[0]+','+p[1]).join(' L');
-    const at={d,fill:'none',stroke:st.col,'stroke-width':st.w,'stroke-linecap':'round','stroke-linejoin':'round'};
+    const at={d,fill:'none',stroke:st.col,'stroke-width':st.w,'stroke-linecap':'round','stroke-linejoin':'round','data-phase':String(st.phase),'data-dashed':st.dash?'1':'0'};
     if(st.dash)at['stroke-dasharray']=st.dash;
     if(st.mark)at['marker-end']=st.mark;
-    s.appendChild(sv('path',at));
+    if(both&&(r.kind==='drop'))at['stroke-opacity']='0.7';
+    const p=sv('path',at);p.classList.add('s-anim-path');
+    s.appendChild(p);
+    if(r.kind==='primary')priEnd=pts[pts.length-1];
     if(r.kind==='block'){
       const p1=pts[pts.length-2],p2=pts[pts.length-1],ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0])+Math.PI/2;
       const dx=Math.cos(ang)*5,dy=Math.sin(ang)*5;
       s.appendChild(sv('line',{x1:p2[0]-dx,y1:p2[1]-dy,x2:p2[0]+dx,y2:p2[1]+dy,stroke:st.col,'stroke-width':'2','stroke-linecap':'round'}));
     }
   });
+  if(priEnd){
+    const pulse=sv('circle',{cx:priEnd[0],cy:priEnd[1],r:'5','class':'s-pulse'});
+    s.appendChild(pulse);
+  }
 
   /* Defense players */
-  const defFocus=side==='defense';
+  const defFocus=side==='defense'||both;
   (diag.def||[]).forEach(([x,y,lbl])=>{
-    s.appendChild(sv('circle',{cx:x,cy:y,r:defFocus?'8.5':'7',fill:defFocus?'#2d171c':'rgba(22,27,34,.85)',stroke:defFocus?'#ff7b72':'rgba(230,237,243,.38)','stroke-width':defFocus?'1.7':'1.1'}));
-    s.appendChild(sv('text',{x,y:y+2.6,fill:defFocus?'#ffd3cf':'rgba(230,237,243,.58)','font-size':defFocus?'6.8':'6','font-weight':'700','text-anchor':'middle'},lbl));
+    s.appendChild(sv('circle',{cx:x,cy:y,r:defFocus?'8.2':'7',fill:defFocus?'rgba(16,22,28,.92)':'rgba(22,27,34,.85)',stroke:defFocus?defCol:'rgba(230,237,243,.38)','stroke-width':defFocus?'1.8':'1.1'}));
+    s.appendChild(sv('text',{x,y:y+2.5,fill:defFocus?'#f0f6fc':'rgba(230,237,243,.58)','font-size':defFocus?'6.5':'6','font-weight':'700','text-anchor':'middle'},lbl));
   });
 
   /* Offense players */
-  const offFocus=side==='offense';
+  const offFocus=side==='offense'||both;
   (diag.off||[]).forEach(([x,y,lbl,kind])=>{
     if(kind==='ol'){
-      s.appendChild(sv('rect',{x:x-6.5,y:y-6.5,width:13,height:13,rx:lbl==='C'?'1.5':'3',fill:offFocus?'#142a42':'rgba(22,27,34,.8)',stroke:offFocus?'#58a6ff':'rgba(230,237,243,.34)','stroke-width':offFocus?'1.5':'1.1'}));
+      s.appendChild(sv('rect',{x:x-6.5,y:y-6.5,width:13,height:13,rx:lbl==='C'?'1.5':'3',fill:offFocus?'rgba(16,24,34,.92)':'rgba(22,27,34,.8)',stroke:offFocus?offCol:'rgba(230,237,243,.34)','stroke-width':offFocus?'1.6':'1.1'}));
     }else{
-      const fill=offFocus?(kind==='qb'?'#1f4d78':'#142a42'):'rgba(22,27,34,.8)';
-      const stk=offFocus?(kind==='qb'?'#f2c14e':'#58a6ff'):'rgba(230,237,243,.34)';
-      s.appendChild(sv('circle',{cx:x,cy:y,r:offFocus?'8.5':'7',fill,stroke:stk,'stroke-width':offFocus?'1.7':'1.1'}));
+      const fill=offFocus?(kind==='qb'?'#1c2e42':'rgba(16,24,34,.92)'):'rgba(22,27,34,.8)';
+      const stk=offFocus?(kind==='qb'?'#f2c14e':offCol):'rgba(230,237,243,.34)';
+      s.appendChild(sv('circle',{cx:x,cy:y,r:offFocus?'8.2':'7',fill,stroke:stk,'stroke-width':offFocus?'1.8':'1.1'}));
+      if(kind==='qb'&&offFocus){
+        s.appendChild(sv('ellipse',{cx:x+8,cy:y-5,rx:3.4,ry:2.1,fill:'#b86b2b',stroke:'#f5deb3','stroke-width':'0.7',transform:'rotate(-28 '+(x+8)+' '+(y-5)+')'}));
+      }
     }
-    s.appendChild(sv('text',{x,y:y+2.5,fill:offFocus?'#e6edf3':'rgba(230,237,243,.55)','font-size':offFocus?'6.6':'5.8','font-weight':'700','text-anchor':'middle'},lbl));
+    s.appendChild(sv('text',{x,y:y+2.5,fill:offFocus?'#e6edf3':'rgba(230,237,243,.55)','font-size':offFocus?'6.4':'5.8','font-weight':'700','text-anchor':'middle'},lbl));
   });
   return s;
+}
+
+function animateSnap(svg){
+  const paths=[...svg.querySelectorAll('.s-anim-path')];
+  paths.forEach(p=>{
+    const phase=Number(p.getAttribute('data-phase')||0);
+    const delay=(phase*0.08).toFixed(2)+'s';
+    p.style.animation='none';
+    if(p.getAttribute('data-dashed')==='1'){
+      p.style.opacity='0.05';
+      void p.getBoundingClientRect();
+      p.style.transition='opacity .45s ease-out '+delay;
+      p.style.opacity='';
+    }else{
+      const len=Math.ceil(p.getTotalLength()||80);
+      p.style.strokeDasharray=String(len);
+      p.style.strokeDashoffset=String(len);
+      void p.getBoundingClientRect();
+      p.style.animation='snapDraw .58s ease-out '+delay+' forwards';
+    }
+  });
+  const pulse=svg.querySelector('.s-pulse');
+  if(pulse){
+    pulse.classList.remove('go');
+    setTimeout(()=>{pulse.classList.add('go')},620);
+  }
+}
+
+function buildMatchupBoard(offScheme,defScheme,offTeam,defTeam){
+  const osc=SCHEMES[offScheme],dsc=SCHEMES[defScheme];
+  if(!osc||!dsc||!osc.diagram||!dsc.diagram)return null;
+  const merged={
+    off:osc.diagram.off||[],
+    def:dsc.diagram.def||[],
+    routes:[...(osc.diagram.routes||[]),...(dsc.diagram.routes||[])],
+    zones:dsc.diagram.zones||[],
+  };
+  const wrap=el('div','mboard');
+  const bar=el('div','mboard-bar');
+  const leg=el('div','mleg');
+  const s1=el('span');s1.appendChild(dot(offTeam));s1.appendChild(el('b',null,offTeam));s1.appendChild(document.createTextNode(' '+(osc.formation||'').split('·')[0].trim()));
+  const s2=el('span');s2.appendChild(dot(defTeam));s2.appendChild(el('b',null,defTeam));s2.appendChild(document.createTextNode(' '+(dsc.formation||'').split('·')[0].trim()));
+  leg.appendChild(s1);leg.appendChild(el('span',null,'vs'));leg.appendChild(s2);
+  bar.appendChild(leg);
+  const svg=drawPlaybookSVG(merged,'both',{offCol:TCOL(offTeam),defCol:TCOL(defTeam),aria:offTeam+' '+offScheme+' vs '+defTeam+' '+defScheme});
+  const play=el('button','splay-btn','▶ Play snap');play.type='button';
+  play.onclick=()=>animateSnap(svg);
+  bar.appendChild(play);
+  wrap.appendChild(bar);wrap.appendChild(svg);
+  return wrap;
 }
 
 function closeScheme(){
@@ -1414,14 +1547,49 @@ function openScheme(name){
   hd.appendChild(cb);sh.appendChild(hd);
 
   if(sc.diagram){
-    const bd=el('div','sboard');bd.appendChild(drawPlaybookSVG(sc.diagram,sc.side));sh.appendChild(bd);
+    const bd=el('div','sboard');
+    const svg=drawPlaybookSVG(sc.diagram,sc.side);
+    bd.appendChild(svg);sh.appendChild(bd);
     const cap=el('div','sform-cap');
     cap.appendChild(el('span',null,sc.formation));
-    const leg=el('span','sleg');
-    const addL=(col,txt,dash)=>{const sp=el('span'),i=el('i');i.style.background=dash?'none':col;if(dash)i.style.borderTop='2px dashed '+col;sp.appendChild(i);sp.appendChild(document.createTextNode(txt));leg.appendChild(sp)};
+    const capRt=el('span','sleg');
+    const addL=(col,txt,dash)=>{const sp=el('span'),i=el('i');i.style.background=dash?'none':col;if(dash)i.style.borderTop='2px dashed '+col;sp.appendChild(i);sp.appendChild(document.createTextNode(txt));capRt.appendChild(sp)};
     if(sc.side==='offense'){addL('#f2c14e','Key target');addL('#58a6ff','Route');addL('#f0883e','Motion / fake',true);addL('#3fb950','Block')}
     else{addL('#ff7b72','Rush / blitz');addL('#79c0ff','Zone / drop',true)}
-    cap.appendChild(leg);sh.appendChild(cap);
+    const play=el('button','splay-btn','▶ Play snap');play.type='button';play.onclick=()=>animateSnap(svg);
+    capRt.appendChild(play);
+    cap.appendChild(capRt);sh.appendChild(cap);
+  }
+
+  /* Live 2026 Track Record verification stats for this scheme (when loaded) */
+  const sp=trackData&&trackData.scheme_profiles&&trackData.scheme_profiles[name];
+  if(sp){
+    const pf=el('div','sperf');
+    pf.appendChild(el('h4',null,trackData.season+' verified performance ('+sp.games+' games)'));
+    const kpis=el('div','sperf-kpis');
+    const mkK=(l,v)=>{const d=el('div','sperf-k');d.appendChild(el('span',null,l));d.appendChild(el('b',null,v));kpis.appendChild(d)};
+    mkK('Scheme held',sp.hold_pct.toFixed(0)+'%');
+    mkK('Win rate',sp.win_pct.toFixed(0)+'%');
+    mkK(sp.side==='offense'?'Avg EPA/pl':'EPA allowed',(sp.avg_epa>0?'+':'')+sp.avg_epa.toFixed(2));
+    mkK(sp.side==='offense'?'Avg PPG':'PPG allowed',sp.avg_pts.toFixed(1));
+    pf.appendChild(kpis);
+    if(sp.best_vs||sp.toughest_vs){
+      const mr=el('div','sperf-match');
+      if(sp.best_vs){
+        const s=el('span');s.appendChild(el('b',null,'Best vs: '));
+        s.appendChild(schemeBtn(sp.best_vs.scheme,sp.best_vs.scheme,'scheme-link'));
+        s.appendChild(document.createTextNode(' ('+(sp.best_vs.avg_epa>0?'+':'')+sp.best_vs.avg_epa.toFixed(2)+' EPA, '+sp.best_vs.games+'g)'));
+        mr.appendChild(s);
+      }
+      if(sp.toughest_vs){
+        const s=el('span');s.appendChild(el('b',null,'Toughest vs: '));
+        s.appendChild(schemeBtn(sp.toughest_vs.scheme,sp.toughest_vs.scheme,'scheme-link'));
+        s.appendChild(document.createTextNode(' ('+(sp.toughest_vs.avg_epa>0?'+':'')+sp.toughest_vs.avg_epa.toFixed(2)+' EPA, '+sp.toughest_vs.games+'g)'));
+        mr.appendChild(s);
+      }
+      pf.appendChild(mr);
+    }
+    sh.appendChild(pf);
   }
 
   const s1=el('div','ssec');s1.appendChild(el('h4',null,'What this scheme entails'));s1.appendChild(el('p',null,sc.entails));sh.appendChild(s1);
@@ -1708,6 +1876,8 @@ function drawDetail(){
         m.metric_clashes.forEach(x=>cg.appendChild(clashTile(x.label,m.off_team,x.off_idx,x.off_delta,x.off_raw,m.def_team,x.def_idx,x.def_delta,x.def_raw,x.kind,x.edge_team,x.edge_label)));
         c.appendChild(cg);
       }
+      const mb=buildMatchupBoard(m.off_scheme,m.def_scheme,m.off_team,m.def_team);
+      if(mb)c.appendChild(mb);
       c.appendChild(el('p','wstyle-clash',m.clash));
       if(m.track_record){
         const tr=el('div','wtrack');
@@ -1836,7 +2006,24 @@ async function loadWeek(wk){
     $('wdetail').replaceChildren();
   }
 }
-let trackData=null,tWeek='All',tTier='All',tQuery='',tSchemeQ='',openGames=new Set();
+let trackData=null,tWeek='All',tTier='All',tOut='All',tQuery='',tSchemeQ='',tPair=null,tMatView='heatmap',tMatMetric='epa',tSelWeek=null,openGames=new Set();
+const TREND_SERIES=[
+  {id:'edge_accuracy_pct',label:'Style Edge %',col:'#3fb950',on:true},
+  {id:'scheme_hold_pct',label:'Scheme Hold %',col:'#58a6ff',on:true},
+  {id:'cue_hit_pct',label:'Cue Hit %',col:'#f2c14e',on:true},
+  {id:'delivered_pct',label:'Delivered %',col:'#a371f7',on:false},
+  {id:'fav_win_pct',label:'Favorites Won %',col:'#f0883e',on:false},
+];
+const SHORT_DEF={
+  'Blitz-Heavy / Pressure Defense':'Blitz-Heavy',
+  'Aggressive Man-Blitz (Boom-or-Bust)':'Man-Blitz',
+  'Ball-Hawk Zone / Cover 3':'Cover 3',
+  'Cover 2 / Two-High Shell':'Cover 2',
+  'Stacked-Box Run Defense':'Stacked Box',
+  'Nickel / Light-Box Coverage':'Nickel Cov',
+  'Pass-Rush / Front-Four Pressure':'Front-4 Rush',
+  "Bend-Don't-Break Zone":'Base Zone',
+};
 
 function setView(v,push){
   const isTrack=v==='track';
@@ -1868,12 +2055,137 @@ function drawTrack(){
   const cards=el('div','tcards');
   const mkCard=(lbl,val,sub)=>{const c=el('div','card tcard');c.appendChild(el('div','tl',lbl));c.appendChild(el('div','tv',val));c.appendChild(el('div','ts',sub));cards.appendChild(c)};
   mkCard('Scheme diagnosis held',S.scheme_hold_pct.toFixed(1)+'%',S.scheme_checks+' pregame offense & defense scheme checks across '+trackData.games_graded+' games');
-  mkCard('Style edge accuracy',S.edge_accuracy_pct.toFixed(1)+'%',S.edge_calls+' directional style-edge calls won the EPA/play battle');
+  mkCard('Style edge accuracy',S.edge_accuracy_pct.toFixed(1)+'%',S.edge_calls+' directional NFL-Index edge calls won the EPA/play battle');
   mkCard('What-to-watch-for hit rate',S.cue_hit_pct.toFixed(1)+'%',S.cue_checks+' observable on-field cues graded strictly against game winners');
   mkCard('Favorites & stakes',S.fav_win_pct.toFixed(1)+'%', 'Favorites won straight-up ('+S.fav_cover_pct.toFixed(1)+'% ATS) · '+S.high_stakes_upset_pct.toFixed(0)+'% upsets in top games');
   wrap.appendChild(cards);
 
-  /* 2. Watch Tier Calibration + What-to-Watch-For Cues (2-col on desktop) */
+  /* 2. Weekly Accuracy Trend SVG Chart (Week 3 -> latest) */
+  const wt=trackData.weekly_trend||[];
+  if(wt.length>=2){
+    if(tSelWeek==null||!wt.some(w=>w.week===tSelWeek))tSelWeek=wt[wt.length-1].week;
+    const trCard=el('section','card blk');
+    const th=el('div','tchart-head'),thL=el('div');
+    thL.appendChild(el('h3',null,'Week-by-week verification trend'));
+    thL.appendChild(el('p','note','Point-in-time accuracy each week (using only prior weeks). Dashed line = 50% coin-flip baseline. Tap any week dot to inspect.'));
+    th.appendChild(thL);
+    const sBar=el('div','tseries');
+    const chartBox=el('div','tchart-box');
+    const tip=el('div','tchart-tip');
+
+    const paintChart=()=>{
+      chartBox.replaceChildren();
+      const W=760,H=208,pL=40,pR=18,pT=14,pB=28,pw=W-pL-pR,ph=H-pT-pB;
+      const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Weekly verification accuracy trend chart'});
+      const xOf=i=>pL+(wt.length>1?(i/(wt.length-1))*pw:pw/2);
+      const yOf=v=>pT+(1-Math.max(0,Math.min(100,v))/100)*ph;
+
+      /* Gridlines & 50% baseline */
+      [25,50,75,100].forEach(v=>{
+        const y=yOf(v);
+        svg.appendChild(sv('line',{x1:pL,y1:y,x2:W-pR,y2:y,stroke:v===50?'rgba(230,237,243,.34)':'rgba(230,237,243,.09)','stroke-width':v===50?'1.3':'1','stroke-dasharray':v===50?'5 4':''}));
+        svg.appendChild(sv('text',{x:pL-6,y:y+3,fill:v===50?'rgba(230,237,243,.72)':'rgba(139,148,158,.7)','font-size':'10','font-weight':v===50?'700':'500','text-anchor':'end'},v+'%'));
+      });
+      svg.appendChild(sv('text',{x:W-pR,y:yOf(50)-4,fill:'rgba(230,237,243,.48)','font-size':'9','font-weight':'600','text-anchor':'end'},'50% baseline'));
+
+      /* Selected week vertical guide */
+      const selIdx=wt.findIndex(w=>w.week===tSelWeek);
+      if(selIdx>=0){
+        const sx=xOf(selIdx);
+        svg.appendChild(sv('line',{x1:sx,y1:pT,x2:sx,y2:H-pB,stroke:'rgba(88,166,255,.35)','stroke-width':'1.5'}));
+      }
+
+      /* X-axis labels */
+      wt.forEach((w,i)=>{
+        const x=xOf(i),isSel=w.week===tSelWeek;
+        const tx=sv('text',{x,y:H-8,fill:isSel?'#e6edf3':'rgba(139,148,158,.8)','font-size':'10.5','font-weight':isSel?'800':'600','text-anchor':'middle',style:'cursor:pointer'},'Wk '+w.week);
+        tx.onclick=()=>{tSelWeek=w.week;paintChart()};
+        svg.appendChild(tx);
+      });
+
+      /* Active series lines + points */
+      TREND_SERIES.filter(s=>s.on).forEach(ser=>{
+        const pts=wt.map((w,i)=>[xOf(i),yOf(w[ser.id]||0),w]);
+        const d='M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L');
+        svg.appendChild(sv('path',{d,fill:'none',stroke:ser.col,'stroke-width':'2.4','stroke-linecap':'round','stroke-linejoin':'round'}));
+        pts.forEach(([x,y,w])=>{
+          const isSel=w.week===tSelWeek;
+          const dotEl=sv('circle',{cx:x,cy:y,r:isSel?'5.2':'3.4',fill:ser.col,stroke:'#0d1117','stroke-width':'1.6',style:'cursor:pointer'});
+          dotEl.onclick=()=>{tSelWeek=w.week;paintChart()};
+          svg.appendChild(dotEl);
+        });
+      });
+      chartBox.appendChild(svg);
+
+      const cw=wt.find(w=>w.week===tSelWeek)||wt[wt.length-1];
+      tip.replaceChildren();
+      tip.appendChild(el('b',null,'Week '+cw.week+' ('+cw.games+' games)'));
+      TREND_SERIES.forEach(ser=>{
+        const sp=el('span'),dt=el('i');dt.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:'+ser.col;
+        sp.appendChild(dt);sp.appendChild(document.createTextNode(ser.label.replace(' %','')+': '));
+        sp.appendChild(el('b',null,(cw[ser.id]||0).toFixed(1)+'%'));
+        tip.appendChild(sp);
+      });
+    };
+
+    TREND_SERIES.forEach(ser=>{
+      const b=el('button','tseries-btn');b.type='button';b.setAttribute('aria-pressed',ser.on);
+      const ic=el('i');ic.style.background=ser.col;b.appendChild(ic);b.appendChild(document.createTextNode(ser.label));
+      b.onclick=()=>{
+        const activeCount=TREND_SERIES.filter(x=>x.on).length;
+        if(ser.on&&activeCount===1)return;
+        ser.on=!ser.on;b.setAttribute('aria-pressed',ser.on);paintChart();
+      };
+      sBar.appendChild(b);
+    });
+    th.appendChild(sBar);trCard.appendChild(th);
+    trCard.appendChild(chartBox);trCard.appendChild(tip);
+    paintChart();
+    wrap.appendChild(trCard);
+  }
+
+  /* 3. Normalized NFL-Index Metric Edge Verification (Unit Clashes + Game Hidden Edges) */
+  const mv=trackData.metric_verification||[];
+  if(mv.length){
+    const mvCard=el('section','card blk');
+    mvCard.appendChild(el('h3',null,'Normalized NFL-Index metric verification'));
+    mvCard.appendChild(el('p','note','Walk-forward test of every 100-baseline matchup metric on Why Watch whenever one side holds a pregame edge of +8 or more index points. Vertical tick = 50% coin flip.'));
+    const mg=el('div','tmver-grid');
+    const mkCol=(title,sub,items,outLbl)=>{
+      const col=el('div','tmver-col');
+      col.appendChild(el('h4',null,title));
+      col.appendChild(el('p','note',sub));
+      items.forEach(m=>{
+        const r=el('div','tmver-row');
+        const tp=el('div','tmver-top');
+        tp.appendChild(el('span',null,m.label));
+        tp.appendChild(el('small',null,m.calls+' calls (≥+8 edge)'));
+        r.appendChild(tp);
+        const bars=el('div','tmver-bars');
+        const mkLine=(lbl,pct)=>{
+          const ln=el('div','tmver-line');
+          ln.appendChild(el('span',null,lbl));
+          const tr=el('div','tmver-tr'),fill=el('i');
+          fill.style.width=Math.max(4,Math.min(100,pct))+'%';
+          fill.style.background=pct>=60?'var(--up)':pct>=54?'var(--acc)':'var(--warn)';
+          tr.appendChild(fill);ln.appendChild(tr);
+          ln.appendChild(el('span','tmver-pct',pct.toFixed(1)+'%'));
+          bars.appendChild(ln);
+        };
+        mkLine('Won stat',m.stat_hit_pct);
+        mkLine(outLbl,m.outcome_hit_pct);
+        r.appendChild(bars);
+        col.appendChild(r);
+      });
+      return col;
+    };
+    mg.appendChild(mkCol('Unit matchup edges (Off vs Def)','Did the favored unit win that stat battle & overall EPA/play?',mv.filter(m=>m.scope==='unit'),'Won EPA'));
+    mg.appendChild(mkCol('Hidden edges (Away vs Home)','Did the favored team win that stat battle & win the game?',mv.filter(m=>m.scope==='game'),'Won game'));
+    mvCard.appendChild(mg);
+    wrap.appendChild(mvCard);
+  }
+
+  /* 4. Watch Tier Calibration + What-to-Watch-For Cues (2-col on desktop) */
   const g2=el('div','tgrid2');
 
   const tierCard=el('section','card blk');
@@ -1905,19 +2217,83 @@ function drawTrack(){
   g2.appendChild(cueCard);
   wrap.appendChild(g2);
 
-  /* 3. Scheme-vs-Scheme 2026 Performance Matrix */
+  /* 5. Interactive Scheme-vs-Scheme Heatmap Matrix + Table Toggle */
   const matCard=el('section','card blk');
-  matCard.appendChild(el('h3',null,'Which schemes beat which in '+trackData.season));
-  matCard.appendChild(el('p','note','Real head-to-head results for pregame-diagnosed offensive schemes against opposing defensive schemes (minimum 2 games).'));
+  const mh=el('div','hmap-head'),mhL=el('div');
+  mhL.appendChild(el('h3',null,'Which schemes beat which in '+trackData.season));
+  mhL.appendChild(el('p','note','Green = offense dominated, red = defense dominated. Click any cell to filter the game log below to that exact scheme pairing, or click any scheme name for its playbook.'));
+  mh.appendChild(mhL);
+  const mhCtrls=el('div','ttools');mhCtrls.style.margin='0';
+  const vSeg=el('div','seg');vSeg.setAttribute('role','group');vSeg.setAttribute('aria-label','Matrix view');
+  [['heatmap','Heatmap'],['table','Table']].forEach(([k,lbl])=>{
+    const b=el('button',null,lbl);b.type='button';b.setAttribute('aria-pressed',tMatView===k);
+    b.onclick=()=>{tMatView=k;paintMatrix();[...vSeg.children].forEach((c,i)=>c.setAttribute('aria-pressed',(i===0?'heatmap':'table')===tMatView))};
+    vSeg.appendChild(b);
+  });
+  const mSeg=el('div','seg');mSeg.setAttribute('role','group');mSeg.setAttribute('aria-label','Heatmap metric');
+  [['epa','EPA/play'],['win','Off Win %']].forEach(([k,lbl])=>{
+    const b=el('button',null,lbl);b.type='button';b.setAttribute('aria-pressed',tMatMetric===k);
+    b.onclick=()=>{tMatMetric=k;paintMatrix();[...mSeg.children].forEach((c,i)=>c.setAttribute('aria-pressed',(i===0?'epa':'win')===tMatMetric))};
+    mSeg.appendChild(b);
+  });
+  mhCtrls.appendChild(vSeg);mhCtrls.appendChild(mSeg);mh.appendChild(mhCtrls);
+  matCard.appendChild(mh);
+
   const mtTools=el('div','ttools');
   const sq=el('input','search');sq.type='search';sq.placeholder='Filter by scheme (e.g. Blitz, Cover 2, Spread)';sq.value=tSchemeQ;
-  const matBody=el('div','tw');
+  mtTools.appendChild(sq);matCard.appendChild(mtTools);
+  const matBody=el('div');matCard.appendChild(matBody);
+
+  let logCardEl=null,paintLogFn=null;
   const paintMatrix=()=>{
+    mtTools.style.display=tMatView==='table'?'':'none';
+    mSeg.style.display=tMatView==='heatmap'?'':'none';
+    matBody.replaceChildren();
+    if(tMatView==='heatmap'&&trackData.heatmap&&(trackData.heatmap.off_schemes||[]).length){
+      const hm=trackData.heatmap;
+      const byKey=new Map();
+      (hm.cells||[]).forEach(c=>byKey.set(c.off_scheme+'|'+c.def_scheme,c));
+      const wrapH=el('div','hmap-wrap'),t=el('table','hmap');
+      const hr=el('tr');
+      hr.appendChild(el('th',null,'Offense / Defense'));
+      hm.def_schemes.forEach(ds=>{
+        const th=el('th');
+        const b=schemeBtn(ds,SHORT_DEF[ds]||ds,'scheme-link');b.title=ds+' — click for playbook';
+        th.appendChild(b);hr.appendChild(th);
+      });
+      t.appendChild(hr);
+      hm.off_schemes.forEach(os=>{
+        const tr=el('tr');
+        const td0=el('td');td0.appendChild(schemeBtn(os,os,'scheme-link'));tr.appendChild(td0);
+        hm.def_schemes.forEach(ds=>{
+          const td=el('td');
+          const cell=byKey.get(os+'|'+ds);
+          if(!cell){td.appendChild(el('span','hmap-empty','—'));tr.appendChild(td);return}
+          const btn=el('button','hmap-btn');btn.type='button';
+          const isEpa=tMatMetric==='epa';
+          const val=isEpa?((cell.avg_epa>0?'+':'')+cell.avg_epa.toFixed(2)):(cell.off_win_pct.toFixed(0)+'%');
+          const strength=isEpa?Math.max(-1,Math.min(1,cell.avg_epa/0.22)):Math.max(-1,Math.min(1,(cell.off_win_pct-50)/40));
+          const alpha=(0.1+0.34*Math.abs(strength)).toFixed(2);
+          btn.style.background=strength>=0.12?'rgba(46,204,113,'+alpha+')':strength<=-0.12?'rgba(255,107,107,'+alpha+')':'rgba(139,148,158,.12)';
+          btn.title=os+' vs '+ds+' ('+cell.games+'g): '+(cell.avg_epa>0?'+':'')+cell.avg_epa.toFixed(2)+' EPA/pl · '+cell.off_win_pct.toFixed(0)+'% Off win · '+cell.avg_pts.toFixed(1)+' PPG. Click to view games.';
+          btn.appendChild(el('b',null,val));
+          btn.appendChild(el('span',null,cell.games+'g'));
+          btn.onclick=()=>{
+            tPair={off:os,def:ds};
+            if(paintLogFn)paintLogFn();
+            if(logCardEl)logCardEl.scrollIntoView({behavior:'smooth',block:'start'});
+          };
+          td.appendChild(btn);tr.appendChild(td);
+        });
+        t.appendChild(tr);
+      });
+      wrapH.appendChild(t);matBody.appendChild(wrapH);
+      return;
+    }
     const q=tSchemeQ.trim().toLowerCase();
     const rows=(trackData.scheme_matrix||[]).filter(r=>!q||(r.off_scheme+' '+r.def_scheme).toLowerCase().includes(q));
-    matBody.replaceChildren();
     if(!rows.length){matBody.appendChild(el('p','note','No scheme pairings match that filter.'));return}
-    const t=el('table','mat-tbl'),h=el('tr');
+    const twm=el('div','tw'),t=el('table','mat-tbl'),h=el('tr');
     ['Offensive scheme','Defensive scheme','Games','Off Win %','+EPA %','Avg EPA/play','Off PPG'].forEach(x=>h.appendChild(el('th',null,x)));
     t.appendChild(h);
     rows.forEach(r=>{
@@ -1931,16 +2307,17 @@ function drawTrack(){
       tr.appendChild(el('td',null,r.avg_pts.toFixed(1)));
       t.appendChild(tr);
     });
-    matBody.appendChild(t);
+    twm.appendChild(t);matBody.appendChild(twm);
   };
   sq.oninput=()=>{tSchemeQ=sq.value;paintMatrix()};
-  mtTools.appendChild(sq);matCard.appendChild(mtTools);matCard.appendChild(matBody);paintMatrix();
+  paintMatrix();
   wrap.appendChild(matCard);
 
-  /* 4. Verifiable Game-by-Game Audit Log */
+  /* 6. Verifiable Game-by-Game Audit Log */
   const logCard=el('section','card blk');
+  logCardEl=logCard;
   logCard.appendChild(el('h3',null,'Game-by-game verification log'));
-  logCard.appendChild(el('p','note','Click any completed game to inspect what Why Watch diagnosed pregame versus how the schemes, stakes, and “what to watch for” cues actually played out.'));
+  logCard.appendChild(el('p','note','Click any completed game to inspect what Why Watch diagnosed pregame (including NFL Index unit ratings) versus how the schemes, stakes, and “what to watch for” cues actually played out.'));
   const lTools=el('div','ttools');
   const gq=el('input','search');gq.type='search';gq.placeholder='Search team or scheme';gq.value=tQuery;
   const wkSel=el('select','wsel');wkSel.setAttribute('aria-label','Filter by week');
@@ -1950,16 +2327,33 @@ function drawTrack(){
   const trSel=el('select','wsel');trSel.setAttribute('aria-label','Filter by tier');
   ['All','Must Watch','Strong Watch','Intriguing','Niche'].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t==='All'?'All tiers':t;trSel.appendChild(o)});
   trSel.value=tTier;
+  const outSel=el('select','wsel');outSel.setAttribute('aria-label','Filter by outcome');
+  [['All','All outcomes'],['delivered','Delivered ✓'],['upset','Upsets'],['edge_hit','Edge hits ✓'],['edge_miss','Edge misses ✕']].forEach(([v,lbl])=>{
+    const o=document.createElement('option');o.value=v;o.textContent=lbl;outSel.appendChild(o);
+  });
+  outSel.value=tOut;
+  const pairSlot=el('span');
   const cnt=el('span','note');
-  lTools.appendChild(gq);lTools.appendChild(wkSel);lTools.appendChild(trSel);lTools.appendChild(cnt);
+  lTools.appendChild(gq);lTools.appendChild(wkSel);lTools.appendChild(trSel);lTools.appendChild(outSel);lTools.appendChild(pairSlot);lTools.appendChild(cnt);
   logCard.appendChild(lTools);
   const gList=el('div');logCard.appendChild(gList);
 
   const paintLog=()=>{
+    pairSlot.replaceChildren();
+    if(tPair){
+      const ch=el('button','tfilter-chip',tPair.off+' vs '+(SHORT_DEF[tPair.def]||tPair.def)+' ✕');ch.type='button';
+      ch.onclick=()=>{tPair=null;paintLog()};
+      pairSlot.appendChild(ch);
+    }
     const q=tQuery.trim().toLowerCase();
     const gs=(trackData.games||[]).filter(g=>{
       if(tWeek!=='All'&&String(g.week)!==tWeek)return false;
       if(tTier!=='All'&&g.tier!==tTier)return false;
+      if(tOut==='delivered'&&!g.delivered)return false;
+      if(tOut==='upset'&&!g.upset)return false;
+      if(tOut==='edge_hit'&&!(g.sides||[]).some(s=>s.edge_hit===true))return false;
+      if(tOut==='edge_miss'&&!(g.sides||[]).some(s=>s.edge_hit===false))return false;
+      if(tPair&&!(g.sides||[]).some(s=>s.off_scheme===tPair.off&&s.def_scheme===tPair.def))return false;
       if(!q)return true;
       const hay=[g.away_team,g.home_team,g.tier,g.stakes_pre,g.stakes_outcome,...(g.sides||[]).map(s=>s.off_scheme+' '+s.def_scheme+' '+s.cue.cue_type)].join(' ').toLowerCase();
       return hay.includes(q);
@@ -1969,7 +2363,7 @@ function drawTrack(){
     if(!gs.length){gList.appendChild(el('p','empty','No graded games match those filters.'));return}
     gs.forEach(g=>{
       const row=el('div','tgame');
-      const isOpen=openGames.has(g.game_id);
+      const isOpen=openGames.has(g.game_id)||!!tPair;
       const hd=el('button','tgame-hd');hd.type='button';hd.setAttribute('aria-expanded',isOpen);
       hd.appendChild(el('span','tgame-wk','Wk '+g.week));
       const mn=el('div','tgame-main');
@@ -2000,6 +2394,7 @@ function drawTrack(){
           const box=el('div','tside');
           const sh=el('div','tside-h');
           const shL=el('span');shL.appendChild(dot(s.off_team));shL.appendChild(document.createTextNode(' When '+s.off_team+' had the ball'));
+          if(s.off_idx!=null&&s.def_idx!=null)shL.appendChild(el('span','wstyle-idx',' · Off '+s.off_idx+' vs Def '+s.def_idx));
           sh.appendChild(shL);
           const eTxt=s.edge_hit===true?s.pred_edge+' ✓':s.edge_hit===false?s.pred_edge+' ✕':s.pred_edge;
           sh.appendChild(el('span','pill '+(s.edge_hit===true?'up':s.edge_hit===false?'dn':'flat'),eTxt));
@@ -2036,9 +2431,11 @@ function drawTrack(){
       row.appendChild(hd);row.appendChild(body);gList.appendChild(row);
     });
   };
+  paintLogFn=paintLog;
   gq.oninput=()=>{tQuery=gq.value;paintLog()};
   wkSel.onchange=()=>{tWeek=wkSel.value;paintLog()};
   trSel.onchange=()=>{tTier=trSel.value;paintLog()};
+  outSel.onchange=()=>{tOut=outSel.value;paintLog()};
   paintLog();
   wrap.appendChild(logCard);
 

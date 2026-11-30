@@ -124,9 +124,16 @@ def _game_stats_from_row(off_row: dict[str, str], def_row: dict[str, str]) -> di
     py, air, yac = n(off_row, "passing_yards"), n(off_row, "passing_air_yards"), n(off_row, "passing_yards_after_catch")
     p20, pepa, ints = n(off_row, "passing_20"), n(off_row, "passing_epa"), n(off_row, "passing_interceptions")
     ptds = n(off_row, "passing_tds")
-    car, ry, r10, repa = n(off_row, "carries"), n(off_row, "rushing_yards"), n(off_row, "rushing_10"), n(off_row, "rushing_epa")
+    cpoe = watch._opt_float(off_row.get("passing_cpoe"))
+    fd = n(off_row, "passing_first_downs") + n(off_row, "rushing_first_downs")
+    car, ry, r10, r12, repa = n(off_row, "carries"), n(off_row, "rushing_yards"), n(off_row, "rushing_10"), n(off_row, "rushing_12"), n(off_row, "rushing_epa")
     dsacks, dqbh = n(def_row, "def_sacks"), n(def_row, "def_qb_hits")
     dtfl, dint, dpd = n(def_row, "def_tackles_for_loss"), n(def_row, "def_interceptions"), n(def_row, "def_pass_defended")
+    give = ints + n(off_row, "fumbles_lost_total")
+    take = n(off_row, "def_interceptions") + n(off_row, "fumble_recovery_opp")
+    pen_yds = n(off_row, "penalty_yards")
+    fg_m, fg_a = n(off_row, "fg_made"), n(off_row, "fg_att")
+    pt_att, pt_net = n(off_row, "pt_att"), n(off_row, "pt_net_yards")
 
     db = max(1.0, att + sacks_s)
     plays = max(1.0, db + car)
@@ -137,6 +144,9 @@ def _game_stats_from_row(off_row: dict[str, str], def_row: dict[str, str]) -> di
         "yac_share": yac / max(1.0, py),
         "yac_per_comp": yac / max(1.0, comp),
         "exp_pass_rate": p20 / max(1.0, att),
+        "exp_play_rate": (p20 + r12) / plays,
+        "cpoe": cpoe if cpoe is not None else 0.0,
+        "fd_rate": fd / plays,
         "p20": p20,
         "ptds": ptds,
         "ints": ints,
@@ -152,6 +162,12 @@ def _game_stats_from_row(off_row: dict[str, str], def_row: dict[str, str]) -> di
         "ballhawk_rate": (dint + dpd) / max(1.0, att),
         "dsacks": dsacks,
         "dtfl": dtfl,
+        "giveaways": give,
+        "takeaways": take,
+        "to_margin": take - give,
+        "pen_yds": pen_yds,
+        "fg_pct": (fg_m / fg_a) if fg_a >= 1.0 else None,
+        "punt_net": (pt_net / pt_att) if pt_att >= 1.0 else None,
     }
 
 
@@ -356,7 +372,25 @@ def build_track_data(
     tier_order = ["Must Watch", "Strong Watch", "Intriguing", "Niche"]
     tier_stats = {t: {"tier": t, "games": 0, "delivered": 0, "one_score": 0, "upsets": 0, "margins": [], "totals": []} for t in tier_order}
     scheme_matrix: dict[tuple[str, str], dict] = {}
+    scheme_indiv: dict[str, dict] = {}
     cue_stats: dict[str, dict] = {}
+    weekly_stats: list[dict] = []
+
+    # Walk-forward verification of normalized NFL-Index matchup edges (when pregame edge >= 8 pts)
+    metric_order = [
+        ("cpoe", "Air accuracy (CPOE)", "unit"),
+        ("chains", "Move the chains (1st-dn %)", "unit"),
+        ("explosive", "Big-play threat", "unit"),
+        ("trenches", "Trenches (prot. vs rush)", "unit"),
+        ("turnovers", "Turnover battle", "game"),
+        ("momentum", "Last-3 momentum", "game"),
+        ("discipline", "Discipline (penalties)", "game"),
+        ("special_teams", "Special teams", "game"),
+    ]
+    metric_ver = {
+        k: {"id": k, "label": lbl, "scope": scope, "calls": 0, "stat_n": 0, "stat_hits": 0, "outcome_hits": 0}
+        for k, lbl, scope in metric_order
+    }
 
     diag_total, diag_held = 0, 0
     edge_total, edge_correct = 0, 0
@@ -372,6 +406,12 @@ def build_track_data(
             continue
         profiles = watch._compute_team_profiles(prior_games)
         styles, _ = watch._compute_style_profiles(prior_team_rows, prior_games)
+
+        ws = {
+            "week": wk, "games": 0, "delivered": 0, "top_g": 0, "top_del": 0,
+            "fav_n": 0, "fav_w": 0, "diag_n": 0, "diag_h": 0,
+            "edge_n": 0, "edge_h": 0, "cue_n": 0, "cue_h": 0,
+        }
 
         week_games = [g for g in games if g["week"] == wk]
         for g in week_games:
@@ -394,9 +434,11 @@ def build_track_data(
             if sp is not None and abs(sp) >= 0.5:
                 fav_team = home if sp > 0 else away
                 fav_total += 1
+                ws["fav_n"] += 1
                 fav_margin = (hs - as_) if sp > 0 else (as_ - hs)
                 if fav_margin > 0:
                     fav_won += 1
+                    ws["fav_w"] += 1
                 elif fav_margin < 0:
                     upset = True
                 if fav_margin > abs(sp):
@@ -411,6 +453,12 @@ def build_track_data(
             shootout_close = (total_pts >= 50) and (margin <= 14)
             delivered = one_score or shootout_close or big_upset
 
+            ws["games"] += 1
+            ws["delivered"] += int(delivered)
+            if score >= 58:
+                ws["top_g"] += 1
+                ws["top_del"] += int(delivered)
+
             ts = tier_stats[tier]
             ts["games"] += 1
             ts["delivered"] += int(delivered)
@@ -424,43 +472,76 @@ def build_track_data(
                 high_stakes_close += int(one_score)
                 high_stakes_upsets += int(upset)
 
-            # Grade both sides of the ball (scheme diagnosis, style edge, scheme-vs-scheme, what-to-watch-for cue)
+            # Grade both sides of the ball (scheme diagnosis, style edge, normalized metrics, scheme-vs-scheme, cue)
             sides_graded = []
             h_row = by_game_team.get(g["game_id"], {}).get(home)
             a_row = by_game_team.get(g["game_id"], {}).get(away)
             if h_row and a_row and home in styles and away in styles:
+                act_by_off: dict[str, dict[str, float]] = {}
                 for off_t, def_t, off_r, def_r in (
                     (away, home, a_row, h_row),
                     (home, away, h_row, a_row),
                 ):
                     os_, ds_ = styles[off_t], styles[def_t]
+                    oz, dz = os_["z"], ds_["z"]
                     act = _game_stats_from_row(off_r, def_r)
+                    act_by_off[off_t] = act
                     off_won_game = (winner == off_t)
+                    off_pts = hs if off_t == home else as_
 
                     # 1. Scheme diagnosis hold checks
                     off_held, off_act_txt = _check_off_scheme_held(os_["off_key"], act)
                     def_held, def_act_txt = _check_def_scheme_held(ds_["def_key"], act)
                     diag_total += 2
                     diag_held += int(off_held) + int(def_held)
+                    ws["diag_n"] += 2
+                    ws["diag_h"] += int(off_held) + int(def_held)
 
-                    # 2. Style edge check
-                    om, dm = os_["metrics"], ds_["metrics"]
-                    pass_net = om["pass_epa"] + dm["opp_pass_epa"]
-                    rush_net = om["rush_epa"] + dm["opp_rush_epa"]
-                    net = om["pass_rate"] * pass_net + (1.0 - om["pass_rate"]) * rush_net
-                    if net >= 0.07:
-                        pred_edge = f"Edge: {off_t} Off"
+                    # Individual scheme trackers (for Playbook Modal 2026 verification stats)
+                    oi_rec = scheme_indiv.setdefault(os_["off_label"], {"side": "offense", "games": 0, "held": 0, "wins": 0, "epas": [], "pts": []})
+                    oi_rec["games"] += 1; oi_rec["held"] += int(off_held); oi_rec["wins"] += int(off_won_game)
+                    oi_rec["epas"].append(act["off_epa"]); oi_rec["pts"].append(off_pts)
+                    di_rec = scheme_indiv.setdefault(ds_["def_label"], {"side": "defense", "games": 0, "held": 0, "wins": 0, "epas": [], "pts": []})
+                    di_rec["games"] += 1; di_rec["held"] += int(def_held); di_rec["wins"] += int(winner == def_t)
+                    di_rec["epas"].append(act["off_epa"]); di_rec["pts"].append(off_pts)
+
+                    # 2. Style edge check (using 100-baseline unit efficiency index!)
+                    off_idx = watch._nfl_idx(oz["off_epa"])
+                    def_idx = watch._nfl_idx(-dz["def_epa_allowed"])
+                    unit_diff = off_idx - def_idx
+                    if unit_diff >= 8:
+                        pred_edge = f"{off_t} Off +{unit_diff}"
                         edge_hit = act["off_epa"] >= 0.0
                         edge_total += 1
                         edge_correct += int(edge_hit)
-                    elif net <= -0.07:
-                        pred_edge = f"Edge: {def_t} Def"
+                        ws["edge_n"] += 1
+                        ws["edge_h"] += int(edge_hit)
+                    elif unit_diff <= -8:
+                        pred_edge = f"{def_t} Def +{abs(unit_diff)}"
                         edge_hit = act["off_epa"] <= 0.0
                         edge_total += 1
                         edge_correct += int(edge_hit)
+                        ws["edge_n"] += 1
+                        ws["edge_h"] += int(edge_hit)
                     else:
-                        pred_edge = "Even style clash"
+                        pred_edge = "Elite clash" if min(off_idx, def_idx) >= 110 else "Even clash"
                         edge_hit = None
+
+                    # 2b. Walk-forward grading of the 4 per-side normalized matchup metrics (edge >= 8 pts)
+                    unit_checks = [
+                        ("cpoe", watch._nfl_idx(oz["cpoe"]) - watch._nfl_idx(-dz["opp_cpoe"]), act["cpoe"] >= 0.0),
+                        ("chains", watch._nfl_idx(oz["fd_rate"]) - watch._nfl_idx(-dz["opp_fd_rate"]), act["fd_rate"] >= 0.285),
+                        ("explosive", watch._nfl_idx(oz["exp_play_rate"]) - watch._nfl_idx(-dz["opp_exp_play_rate"]), act["exp_play_rate"] >= 0.075),
+                        ("trenches", watch._nfl_idx(-oz["sack_rate"]) - watch._nfl_idx(dz["pressure_rate"]), (act["pressure_rate"] <= 0.22 and act["sacks_s"] <= 2)),
+                    ]
+                    for mk_id, m_diff, off_won_stat in unit_checks:
+                        if abs(m_diff) >= 8:
+                            mv = metric_ver[mk_id]
+                            mv["calls"] += 1
+                            mv["stat_n"] += 1
+                            off_fav = m_diff > 0
+                            mv["stat_hits"] += int(off_won_stat == off_fav)
+                            mv["outcome_hits"] += int((act["off_epa"] >= 0.0) == off_fav)
 
                     # 3. Scheme-vs-Scheme matrix entry
                     mk = (os_["off_label"], ds_["def_label"])
@@ -472,12 +553,14 @@ def build_track_data(
                     sm["off_wins"] += int(off_won_game)
                     sm["off_pos_epa"] += int(act["off_epa"] >= 0.0)
                     sm["epas"].append(act["off_epa"])
-                    sm["pts"].append(hs if off_t == home else as_)
+                    sm["pts"].append(off_pts)
 
                     # 4. 'What to Watch For' cue evaluation
                     cue = _evaluate_watch_for_cue(os_, ds_, act, off_won_game)
                     cue_total += 1
                     cue_correct += int(cue["correct"])
+                    ws["cue_n"] += 1
+                    ws["cue_h"] += int(cue["correct"])
                     cs = cue_stats.setdefault(cue["cue_type"], {"cue_type": cue["cue_type"], "total": 0, "correct": 0, "triggered_win": 0, "triggered_n": 0})
                     cs["total"] += 1
                     cs["correct"] += int(cue["correct"])
@@ -490,6 +573,8 @@ def build_track_data(
                         "def_team": def_t,
                         "off_scheme": os_["off_label"],
                         "def_scheme": ds_["def_label"],
+                        "off_idx": off_idx,
+                        "def_idx": def_idx,
                         "off_held": off_held,
                         "off_actual": off_act_txt,
                         "def_held": def_held,
@@ -499,6 +584,49 @@ def build_track_data(
                         "actual_epa": round(act["off_epa"], 2),
                         "cue": cue,
                     })
+
+                # 2c. Walk-forward grading of the 4 game-level normalized Hidden Edges (edge >= 8 pts)
+                if winner != "TIE" and away in act_by_off and home in act_by_off:
+                    am, az = styles[away]["metrics"], styles[away]["z"]
+                    hm, hz = styles[home]["metrics"], styles[home]["z"]
+                    lm, ls = styles[away]["league_mean"], styles[away]["league_std"]
+                    a_act, h_act = act_by_off[away], act_by_off[home]
+                    a_net_act = a_act["off_epa"] - h_act["off_epa"]
+                    a_st_act = (a_act["punt_net"] or 42.0) + 15.0 * ((a_act["fg_pct"] if a_act["fg_pct"] is not None else 0.84) - 0.84)
+                    h_st_act = (h_act["punt_net"] or 42.0) + 15.0 * ((h_act["fg_pct"] if h_act["fg_pct"] is not None else 0.84) - 0.84)
+                    game_checks = [
+                        (
+                            "turnovers",
+                            watch._nfl_idx(az["to_margin_pg"]) - watch._nfl_idx(hz["to_margin_pg"]),
+                            None if a_act["to_margin"] == h_act["to_margin"] else (a_act["to_margin"] > h_act["to_margin"]),
+                        ),
+                        (
+                            "momentum",
+                            watch._nfl_idx((am["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"])
+                            - watch._nfl_idx((hm["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"]),
+                            a_net_act > 0.0,
+                        ),
+                        (
+                            "discipline",
+                            watch._nfl_idx(-az["pen_yds_pg"]) - watch._nfl_idx(-hz["pen_yds_pg"]),
+                            None if a_act["pen_yds"] == h_act["pen_yds"] else (a_act["pen_yds"] < h_act["pen_yds"]),
+                        ),
+                        (
+                            "special_teams",
+                            watch._nfl_idx(az["st_composite"]) - watch._nfl_idx(hz["st_composite"]),
+                            None if abs(a_st_act - h_st_act) < 0.25 else (a_st_act > h_st_act),
+                        ),
+                    ]
+                    away_won = (winner == away)
+                    for mk_id, m_diff, away_won_stat in game_checks:
+                        if abs(m_diff) >= 8:
+                            mv = metric_ver[mk_id]
+                            mv["calls"] += 1
+                            away_fav = m_diff > 0
+                            mv["outcome_hits"] += int(away_won == away_fav)
+                            if away_won_stat is not None:
+                                mv["stat_n"] += 1
+                                mv["stat_hits"] += int(away_won_stat == away_fav)
 
             # Stakes outcome summary
             if winner == "TIE":
@@ -534,6 +662,18 @@ def build_track_data(
                 "sides": sides_graded,
             })
 
+        if ws["games"]:
+            weekly_stats.append({
+                "week": wk,
+                "games": ws["games"],
+                "delivered_pct": round(100.0 * ws["delivered"] / ws["games"], 1),
+                "top_delivered_pct": round(100.0 * ws["top_del"] / ws["top_g"], 1) if ws["top_g"] else None,
+                "scheme_hold_pct": round(100.0 * ws["diag_h"] / ws["diag_n"], 1) if ws["diag_n"] else 0.0,
+                "edge_accuracy_pct": round(100.0 * ws["edge_h"] / ws["edge_n"], 1) if ws["edge_n"] else 0.0,
+                "cue_hit_pct": round(100.0 * ws["cue_h"] / ws["cue_n"], 1) if ws["cue_n"] else 0.0,
+                "fav_win_pct": round(100.0 * ws["fav_w"] / ws["fav_n"], 1) if ws["fav_n"] else 0.0,
+            })
+
     # Finalize summary tables
     tier_rows = []
     for t in tier_order:
@@ -555,12 +695,10 @@ def build_track_data(
     low_g = tier_stats["Niche"]["games"]
     low_del = tier_stats["Niche"]["delivered"]
 
-    matrix_rows = []
+    all_matrix_rows = []
     for sm in scheme_matrix.values():
         n = sm["games"]
-        if n < 2:
-            continue
-        matrix_rows.append({
+        all_matrix_rows.append({
             "off_scheme": sm["off_scheme"],
             "def_scheme": sm["def_scheme"],
             "games": n,
@@ -569,7 +707,54 @@ def build_track_data(
             "avg_epa": round(float(np.mean(sm["epas"])), 2),
             "avg_pts": round(float(np.mean(sm["pts"])), 1),
         })
+    matrix_rows = [r for r in all_matrix_rows if r["games"] >= 2]
     matrix_rows.sort(key=lambda r: (-r["games"], -abs(r["avg_epa"])))
+
+    # Ordered axes for the visual Scheme-vs-Scheme Heatmap Matrix
+    off_counts: dict[str, int] = {}
+    def_counts: dict[str, int] = {}
+    for r in all_matrix_rows:
+        off_counts[r["off_scheme"]] = off_counts.get(r["off_scheme"], 0) + r["games"]
+        def_counts[r["def_scheme"]] = def_counts.get(r["def_scheme"], 0) + r["games"]
+    off_axes = sorted(off_counts.keys(), key=lambda k: -off_counts[k])
+    def_axes = sorted(def_counts.keys(), key=lambda k: -def_counts[k])
+
+    # Per-scheme 2026 verification profiles (powers the Playbook Modal live stats)
+    scheme_profiles: dict[str, dict] = {}
+    for name, rec in scheme_indiv.items():
+        n = rec["games"]
+        if not n:
+            continue
+        is_off = rec["side"] == "offense"
+        pairings = [r for r in all_matrix_rows if (r["off_scheme"] if is_off else r["def_scheme"]) == name and r["games"] >= 2]
+        if is_off:
+            best = max(pairings, key=lambda r: r["avg_epa"]) if pairings else None
+            worst = min(pairings, key=lambda r: r["avg_epa"]) if pairings else None
+        else:
+            best = min(pairings, key=lambda r: r["avg_epa"]) if pairings else None
+            worst = max(pairings, key=lambda r: r["avg_epa"]) if pairings else None
+        scheme_profiles[name] = {
+            "side": rec["side"],
+            "games": n,
+            "hold_pct": round(100.0 * rec["held"] / n, 1),
+            "win_pct": round(100.0 * rec["wins"] / n, 1),
+            "avg_epa": round(float(np.mean(rec["epas"])), 2),
+            "avg_pts": round(float(np.mean(rec["pts"])), 1),
+            "best_vs": {"scheme": best["def_scheme"] if is_off else best["off_scheme"], "games": best["games"], "avg_epa": best["avg_epa"]} if best else None,
+            "toughest_vs": {"scheme": worst["def_scheme"] if is_off else worst["off_scheme"], "games": worst["games"], "avg_epa": worst["avg_epa"]} if (worst and worst != best) else None,
+        }
+
+    metric_ver_rows = []
+    for k, _, _ in metric_order:
+        mv = metric_ver[k]
+        metric_ver_rows.append({
+            "id": mv["id"],
+            "label": mv["label"],
+            "scope": mv["scope"],
+            "calls": mv["calls"],
+            "stat_hit_pct": round(100.0 * mv["stat_hits"] / mv["stat_n"], 1) if mv["stat_n"] else 0.0,
+            "outcome_hit_pct": round(100.0 * mv["outcome_hits"] / mv["calls"], 1) if mv["calls"] else 0.0,
+        })
 
     cue_rows = []
     for cs in cue_stats.values():
@@ -605,8 +790,16 @@ def build_track_data(
             "high_stakes_close_pct": round(100.0 * high_stakes_close / high_stakes_total, 1) if high_stakes_total else 0.0,
             "high_stakes_upset_pct": round(100.0 * high_stakes_upsets / high_stakes_total, 1) if high_stakes_total else 0.0,
         },
+        "weekly_trend": weekly_stats,
+        "metric_verification": metric_ver_rows,
         "tiers": tier_rows,
         "scheme_matrix": matrix_rows[:24],
+        "heatmap": {
+            "off_schemes": off_axes,
+            "def_schemes": def_axes,
+            "cells": all_matrix_rows,
+        },
+        "scheme_profiles": scheme_profiles,
         "cues": cue_rows,
         "games": graded_games,
     }
