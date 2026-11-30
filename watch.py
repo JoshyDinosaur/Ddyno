@@ -319,6 +319,13 @@ def _compute_style_profiles(
     league_std = {k: max(1e-6, float(np.std([metrics[t][k] for t in metrics]))) for k in keys}
     z = {t: {k: (metrics[t][k] - league_mean[k]) / league_std[k] for k in keys} for t in metrics}
 
+    # Re-standardize special-teams composite so its league mean is 0 and SD is 1 (exact 100 +/- 15 scale)
+    st_raw = {t: z[t]["fg_pct"] + z[t]["punt_net"] + 0.5 * z[t]["punt_in20_rate"] for t in metrics}
+    st_mu = float(np.mean(list(st_raw.values())))
+    st_sd = max(1e-6, float(np.std(list(st_raw.values()))))
+    for t in metrics:
+        z[t]["st_composite"] = (st_raw[t] - st_mu) / st_sd
+
     def top_set(key: str, n: int = 10, reverse: bool = True) -> set[str]:
         return set(sorted(metrics.keys(), key=lambda t: metrics[t][key], reverse=reverse)[:n])
 
@@ -382,6 +389,8 @@ def _compute_style_profiles(
         styles[t] = {
             "metrics": m,
             "z": zt,
+            "league_mean": league_mean,
+            "league_std": league_std,
             "off_key": off_key, "off_label": off_lbl,
             "off_bucket": off_bucket, "off_bucket_label": off_bucket_lbl,
             "def_key": def_key, "def_label": def_lbl,
@@ -391,6 +400,11 @@ def _compute_style_profiles(
         }
 
     return styles, h2h_logs
+
+
+def _nfl_idx(z_val: float) -> int:
+    """Convert a league-standardized z-score to a 100-centered NFL Index (100 = NFL avg, +15 = +1 SD)."""
+    return int(round(100.0 + 15.0 * z_val))
 
 
 def _split_summary(logs: list[dict], opp_set: set[str], side: str) -> dict | None:
@@ -577,63 +591,82 @@ def _one_side_matchup(
             f"allowing {def_vs['epa']:+.2f} EPA/play (season avg {dm['def_epa_allowed']:+.2f})."
         )
 
-    # 4 concrete offense-vs-defense tactical matchup metrics (normalized via league z-scores)
-    def _mk_clash(cid: str, label: str, off_val: str, off_sub: str, def_val: str, def_sub: str, adv_z: float) -> dict:
-        off_share = int(round(max(14.0, min(86.0, 50.0 + adv_z * 18.0))))
-        if adv_z >= 0.45:
-            et, elbl = off_team, f"{off_team} Off"
-        elif adv_z <= -0.45:
-            et, elbl = def_team, f"{def_team} Def"
+    # Overall unit efficiency indices on the 100 = NFL avg scale (higher = always better for that unit)
+    off_idx = _nfl_idx(oz["off_epa"])
+    def_idx = _nfl_idx(-dz["def_epa_allowed"])
+    unit_diff = off_idx - def_idx
+    if unit_diff >= 8:
+        edge_team, edge_label = off_team, f"{off_team} Off +{unit_diff}"
+    elif unit_diff <= -8:
+        edge_team, edge_label = def_team, f"{def_team} Def +{abs(unit_diff)}"
+    elif min(off_idx, def_idx) >= 110:
+        edge_team, edge_label = "", "Elite clash"
+    elif max(off_idx, def_idx) <= 90:
+        edge_team, edge_label = "", "Both below avg"
+    else:
+        edge_team, edge_label = "", "Even clash"
+
+    # 4 offense-vs-defense tactical matchup metrics, all on the same 100 = NFL avg scale
+    def _mk_clash(cid: str, label: str, off_z: float, off_raw: str, def_z: float, def_raw: str) -> dict:
+        oi = _nfl_idx(off_z)
+        di = _nfl_idx(def_z)
+        diff = oi - di
+        if diff >= 8:
+            et, elbl, kind = off_team, f"{off_team} Off +{diff}", "off"
+        elif diff <= -8:
+            et, elbl, kind = def_team, f"{def_team} Def +{abs(diff)}", "def"
+        elif min(oi, di) >= 110:
+            et, elbl, kind = "", "Elite clash", "elite"
+        elif max(oi, di) <= 90:
+            et, elbl, kind = "", "Both weak", "weak"
         else:
-            et, elbl = "", "Even"
+            et, elbl, kind = "", "Even", "even"
         return {
             "id": cid, "label": label,
-            "off_val": off_val, "off_sub": off_sub,
-            "def_val": def_val, "def_sub": def_sub,
-            "off_share": off_share,
+            "off_idx": oi, "off_delta": oi - 100, "off_raw": off_raw,
+            "def_idx": di, "def_delta": di - 100, "def_raw": def_raw,
+            "diff": diff, "kind": kind,
             "edge_team": et, "edge_label": elbl,
         }
 
-    prot_tag = "Elite" if oz["sack_rate"] <= -0.65 else "Leaky" if oz["sack_rate"] >= 0.65 else "Steady"
     metric_clashes = [
         _mk_clash(
             "cpoe", "Air accuracy (CPOE)",
-            f"{om['cpoe']:+.1f}%", f"aDOT {om['adot']:.1f} yds",
-            f"{dm['opp_cpoe']:+.1f}%", f"{dm['ballhawk_rate'] * 100:.0f}% INT/PBU",
-            0.5 * (oz["cpoe"] + dz["opp_cpoe"]),
+            oz["cpoe"], f"{om['cpoe']:+.1f}% · {om['adot']:.1f} aDOT",
+            -dz["opp_cpoe"], f"{dm['opp_cpoe']:+.1f}% all. · {dm['ballhawk_rate'] * 100:.0f}% PBU",
         ),
         _mk_clash(
-            "chains", "Move the chains (1st-dn %)",
-            f"{om['fd_rate'] * 100:.1f}%", f"{om['off_epa']:+.2f} EPA/pl",
-            f"{dm['opp_fd_rate'] * 100:.1f}%", f"{dm['def_epa_allowed']:+.2f} EPA all.",
-            0.5 * (oz["fd_rate"] + dz["opp_fd_rate"]),
+            "chains", "Move the chains",
+            oz["fd_rate"], f"{om['fd_rate'] * 100:.1f}% 1st-dn",
+            -dz["opp_fd_rate"], f"{dm['opp_fd_rate'] * 100:.1f}% allowed",
         ),
         _mk_clash(
             "explosive", "Big-play threat",
-            f"{om['exp_play_rate'] * 100:.1f}%", f"{om['exp_pass_rate'] * 100:.1f}% 20+p · {om['chunk_rush_rate'] * 100:.0f}% 10+r",
-            f"{dm['opp_exp_play_rate'] * 100:.1f}%", f"{dm['opp_exp_pass_rate'] * 100:.1f}% 20+p all.",
-            0.5 * (oz["exp_play_rate"] + dz["opp_exp_play_rate"]),
+            oz["exp_play_rate"], f"{om['exp_play_rate'] * 100:.1f}% chunk plays",
+            -dz["opp_exp_play_rate"], f"{dm['opp_exp_play_rate'] * 100:.1f}% allowed",
         ),
         _mk_clash(
-            "trenches", "Trenches (sack vs press.)",
-            f"{om['sack_rate'] * 100:.1f}%", f"Sack rate · {prot_tag}",
-            f"{dm['pressure_rate'] * 100:.0f}%", f"Press · {dm['tfl_rate'] * 100:.0f}% TFL",
-            0.5 * (-oz["sack_rate"] - dz["pressure_rate"]),
+            "trenches", "Trenches (prot. vs rush)",
+            -oz["sack_rate"], f"{om['sack_rate'] * 100:.1f}% sack rate",
+            dz["pressure_rate"], f"{dm['pressure_rate'] * 100:.0f}% press · {dm['tfl_rate'] * 100:.0f}% TFL",
         ),
     ]
 
-    # Last-3-game momentum signals for this unit matchup
-    off_tr = round(om["trend_off"], 2)
-    def_tr = round(dm["trend_def"], 2)
+    # Last-3-game momentum expressed in the exact same NFL Index points vs season baseline
+    lm, ls = os_["league_mean"], os_["league_std"]
+    off_rec_idx = _nfl_idx((om["recent_off_epa"] - lm["off_epa"]) / ls["off_epa"])
+    def_rec_idx = _nfl_idx(-(dm["recent_def_epa"] - lm["def_epa_allowed"]) / ls["def_epa_allowed"])
+    off_tr_pts = off_rec_idx - off_idx
+    def_tr_pts = def_rec_idx - def_idx
     off_form = {
-        "recent": round(om["recent_off_epa"], 2),
-        "trend": off_tr,
-        "tag": "Hot" if off_tr >= 0.06 else "Cooling" if off_tr <= -0.06 else "",
+        "recent_idx": off_rec_idx,
+        "trend_pts": off_tr_pts,
+        "tag": "Hot" if off_tr_pts >= 8 else "Cooling" if off_tr_pts <= -8 else "",
     }
     def_form = {
-        "recent": round(dm["recent_def_epa"], 2),
-        "trend": def_tr,
-        "tag": "Hot" if def_tr >= 0.06 else "Cooling" if def_tr <= -0.06 else "",
+        "recent_idx": def_rec_idx,
+        "trend_pts": def_tr_pts,
+        "tag": "Hot" if def_tr_pts >= 8 else "Cooling" if def_tr_pts <= -8 else "",
     }
 
     return {
@@ -642,6 +675,9 @@ def _one_side_matchup(
         "def_team": def_team,
         "off_scheme": os_["off_label"],
         "def_scheme": ds_["def_label"],
+        "off_idx": off_idx,
+        "def_idx": def_idx,
+        "diff": unit_diff,
         "edge_team": edge_team,
         "edge_label": edge_label,
         "metric_clashes": metric_clashes,
@@ -672,57 +708,65 @@ def _build_style_matchups(
 
 
 def _build_hidden_edges(g: dict, styles: dict[str, dict]) -> list[dict]:
-    """Build 4 head-to-head game-script edges: turnovers, last-3 momentum, discipline, and special teams."""
+    """Build 4 NFL-baseline-indexed game-script edges: turnovers, last-3 momentum, discipline, special teams."""
     away, home = g["away_team"], g["home_team"]
     if away not in styles or home not in styles:
         return []
     am, az = styles[away]["metrics"], styles[away]["z"]
     hm, hz = styles[home]["metrics"], styles[home]["z"]
+    lm, ls = styles[away]["league_mean"], styles[away]["league_std"]
 
-    def _mk_edge(eid: str, label: str, a_val: str, a_sub: str, h_val: str, h_sub: str, adv_away_z: float) -> dict:
-        away_share = int(round(max(14.0, min(86.0, 50.0 + adv_away_z * 16.0))))
-        if adv_away_z >= 0.5:
-            et, elbl = away, f"Edge: {away}"
-        elif adv_away_z <= -0.5:
-            et, elbl = home, f"Edge: {home}"
+    def _mk_edge(eid: str, label: str, a_z: float, a_raw: str, h_z: float, h_raw: str) -> dict:
+        ai = _nfl_idx(a_z)
+        hi = _nfl_idx(h_z)
+        diff = ai - hi
+        if diff >= 8:
+            et, elbl, kind = away, f"{away} +{diff}", "away"
+        elif diff <= -8:
+            et, elbl, kind = home, f"{home} +{abs(diff)}", "home"
+        elif min(ai, hi) >= 110:
+            et, elbl, kind = "", "Elite clash", "elite"
+        elif max(ai, hi) <= 90:
+            et, elbl, kind = "", "Both weak", "weak"
         else:
-            et, elbl = "", "Even"
+            et, elbl, kind = "", "Even", "even"
         return {
             "id": eid, "label": label,
             "away_team": away, "home_team": home,
-            "away_val": a_val, "away_sub": a_sub,
-            "home_val": h_val, "home_sub": h_sub,
-            "away_share": away_share,
+            "away_idx": ai, "away_delta": ai - 100, "away_raw": a_raw,
+            "home_idx": hi, "home_delta": hi - 100, "home_raw": h_raw,
+            "diff": diff, "kind": kind,
             "edge_team": et, "edge_label": elbl,
         }
 
-    def _trend_arrow(v: float) -> str:
-        return f"↑ {v:+.2f}" if v >= 0.04 else f"↓ {v:+.2f}" if v <= -0.04 else f"→ {v:+.2f}"
+    # Season vs Last-3 net EPA on the same NFL Index scale
+    a_yr_idx = _nfl_idx(az["season_net_epa"])
+    h_yr_idx = _nfl_idx(hz["season_net_epa"])
+    a_l3_idx = _nfl_idx((am["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"])
+    h_l3_idx = _nfl_idx((hm["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"])
+    a_dt, h_dt = a_l3_idx - a_yr_idx, h_l3_idx - h_yr_idx
+    _tr = lambda d: f"↑ +{d}" if d >= 5 else f"↓ {d}" if d <= -5 else f"→ {d:+d}"
 
     return [
         _mk_edge(
             "turnovers", "Turnover battle",
-            f"{am['to_margin_pg']:+.2f}/g", f"{am['takeaways_pg']:.1f} take · {am['giveaways_pg']:.1f} give",
-            f"{hm['to_margin_pg']:+.2f}/g", f"{hm['takeaways_pg']:.1f} take · {hm['giveaways_pg']:.1f} give",
-            az["to_margin_pg"] - hz["to_margin_pg"],
+            az["to_margin_pg"], f"{am['to_margin_pg']:+.2f}/g · {am['takeaways_pg']:.1f}T/{am['giveaways_pg']:.1f}G",
+            hz["to_margin_pg"], f"{hm['to_margin_pg']:+.2f}/g · {hm['takeaways_pg']:.1f}T/{hm['giveaways_pg']:.1f}G",
         ),
         _mk_edge(
-            "momentum", "Last-3 form (net EPA)",
-            f"{am['recent_net_epa']:+.2f}", f"Yr {am['season_net_epa']:+.2f} · {_trend_arrow(am['trend_net'])}",
-            f"{hm['recent_net_epa']:+.2f}", f"Yr {hm['season_net_epa']:+.2f} · {_trend_arrow(hm['trend_net'])}",
-            az["recent_net_epa"] - hz["recent_net_epa"],
+            "momentum", "Last-3 momentum",
+            (am["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"], f"Yr {a_yr_idx} · {_tr(a_dt)}",
+            (hm["recent_net_epa"] - lm["season_net_epa"]) / ls["season_net_epa"], f"Yr {h_yr_idx} · {_tr(h_dt)}",
         ),
         _mk_edge(
             "discipline", "Discipline (penalties)",
-            f"{am['pen_yds_pg']:.0f} yds/g", f"{am['pen_pg']:.1f} flags/g",
-            f"{hm['pen_yds_pg']:.0f} yds/g", f"{hm['pen_pg']:.1f} flags/g",
-            hz["pen_yds_pg"] - az["pen_yds_pg"],
+            -az["pen_yds_pg"], f"{am['pen_yds_pg']:.0f} yds · {am['pen_pg']:.1f}/g",
+            -hz["pen_yds_pg"], f"{hm['pen_yds_pg']:.0f} yds · {hm['pen_pg']:.1f}/g",
         ),
         _mk_edge(
             "special_teams", "Special teams",
-            f"{am['fg_pct'] * 100:.0f}% FG", f"{am['punt_net']:.1f} net · {am['punt_in20_rate'] * 100:.0f}% in-20",
-            f"{hm['fg_pct'] * 100:.0f}% FG", f"{hm['punt_net']:.1f} net · {hm['punt_in20_rate'] * 100:.0f}% in-20",
-            0.5 * ((az["fg_pct"] + az["punt_net"]) - (hz["fg_pct"] + hz["punt_net"])),
+            az["st_composite"], f"{am['fg_pct'] * 100:.0f}% FG · {am['punt_net']:.1f} net",
+            hz["st_composite"], f"{hm['fg_pct'] * 100:.0f}% FG · {hm['punt_net']:.1f} net",
         ),
     ]
 
@@ -1080,13 +1124,22 @@ def _compute_team_profiles(finished: list[dict]) -> dict[str, dict]:
             s["streak_len"] = 0
             s["streak"] = "—"
 
-    # League ranks (1 = best)
+    # League ranks (1 = best) & 100-centered NFL Index (100 = NFL avg, +15 = +1 SD)
     off_order = sorted(TEAM_LIST, key=lambda t: (-stats[t]["ppg"], t))
     def_order = sorted(TEAM_LIST, key=lambda t: (stats[t]["papg"], t))
+    ppg_vals = [stats[t]["ppg"] for t in TEAM_LIST]
+    papg_vals = [stats[t]["papg"] for t in TEAM_LIST]
+    pd_vals = [stats[t]["pd_pg"] for t in TEAM_LIST]
+    ppg_mu, ppg_sd = float(np.mean(ppg_vals)), max(1e-6, float(np.std(ppg_vals)))
+    papg_mu, papg_sd = float(np.mean(papg_vals)), max(1e-6, float(np.std(papg_vals)))
+    pd_mu, pd_sd = float(np.mean(pd_vals)), max(1e-6, float(np.std(pd_vals)))
     for i, t in enumerate(off_order, 1):
         stats[t]["off_rank"] = i
+        stats[t]["off_index"] = _nfl_idx((stats[t]["ppg"] - ppg_mu) / ppg_sd)
+        stats[t]["net_index"] = _nfl_idx((stats[t]["pd_pg"] - pd_mu) / pd_sd)
     for i, t in enumerate(def_order, 1):
         stats[t]["def_rank"] = i
+        stats[t]["def_index"] = _nfl_idx(-(stats[t]["papg"] - papg_mu) / papg_sd)
 
     # Division ranks
     for conf in ("AFC", "NFC"):
@@ -1828,6 +1881,7 @@ def build_watch_data(
                 "record": ap["record"], "div_rank": ap["div_rank"], "streak": ap["streak"],
                 "ppg": round(ap["ppg"], 1), "papg": round(ap["papg"], 1),
                 "off_rank": ap["off_rank"], "def_rank": ap["def_rank"],
+                "off_index": ap["off_index"], "def_index": ap["def_index"], "net_index": ap["net_index"],
                 "off_scheme": a_st.get("off_label", ""), "def_scheme": a_st.get("def_label", ""),
                 "qb": g["away_qb_name"], "coach": g["away_coach"], "rest": g["away_rest"],
                 "score": g["away_score"],
@@ -1839,6 +1893,7 @@ def build_watch_data(
                 "record": hp["record"], "div_rank": hp["div_rank"], "streak": hp["streak"],
                 "ppg": round(hp["ppg"], 1), "papg": round(hp["papg"], 1),
                 "off_rank": hp["off_rank"], "def_rank": hp["def_rank"],
+                "off_index": hp["off_index"], "def_index": hp["def_index"], "net_index": hp["net_index"],
                 "off_scheme": h_st.get("off_label", ""), "def_scheme": h_st.get("def_label", ""),
                 "qb": g["home_qb_name"], "coach": g["home_coach"], "rest": g["home_rest"],
                 "score": g["home_score"],
