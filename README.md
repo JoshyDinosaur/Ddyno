@@ -39,3 +39,12 @@ The hub lists it under its category and `/m/<slug>` builds the sliders from `met
 - `POST /api/models/{slug}/predict` with `{"inputs": {...}, "line": 47.5}` (`line` is optional)
 - `GET /api/watch` (optional `?week=11`)
 - `GET /api/watch/track`
+
+## NFL Matchups app
+
+`apps/matchups/` is an auto-discovered app at `/matchups` (hub category NFL), with `GET /api/matchups` for the data.
+
+- `page.html`: the whole front end (HTML, CSS, JS in one file, uses the site's tokens). Owned by the front-end work.
+- `calc.js`: the browser-side arithmetic (blend, form model, matchup model, QB scenario, range). Same file runs in node for tests.
+- `data/matchups.json`: all 32 teams. Produced offline by `pipeline/matchups/`; do not edit by hand.
+- Refresh weekly with `bash pipeline/matchups/run_all.sh` (or the Tuesday GitHub Action). `node pipeline/matchups/tests/test_parity.js` guards code changes.

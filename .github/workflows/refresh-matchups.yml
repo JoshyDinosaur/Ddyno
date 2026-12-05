@@ -1,0 +1,22 @@
+name: Refresh NFL matchup data
+on:
+  schedule:
+    - cron: '0 11 * * 2'      # Tuesdays 11:00 UTC, after Monday Night Football
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip, cache-dependency-path: pipeline/matchups/requirements.txt }
+      - run: pip install -r pipeline/matchups/requirements.txt
+      - run: bash pipeline/matchups/run_all.sh
+      - name: Commit if changed
+        run: |
+          git config user.name  "matchups-bot"
+          git config user.email "matchups-bot@users.noreply.github.com"
+          git add apps/matchups/data/matchups.json
+          git diff --cached --quiet || (git commit -m "Refresh NFL matchup data" && git push)
