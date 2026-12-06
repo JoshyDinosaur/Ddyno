@@ -112,10 +112,11 @@ def page_shell(
     crumb_html = f'<span class="crumb">{crumb}</span>' if crumb else ""
     models_cls = ' class="on"' if active_nav == "models" else ""
     watch_cls = ' class="on"' if active_nav == "watch" else ""
+    matchups_cls = ' class="on"' if active_nav == "matchups" else ""
     style_attr = f' style="max-width:{max_width}"' if max_width else ""
     return (
         ui.HEAD.replace("__TITLE__", f"{title} · ddyno")
         + f'<header class="top"><a class="brand" href="/"><i></i>ddyno</a>{crumb_html}'
-        + f'<nav class="nav" aria-label="Primary"><a href="/"{models_cls}>Models</a><a href="/watch"{watch_cls}>Why Watch</a></nav></header>'
+        + f'<nav class="nav" aria-label="Primary"><a href="/"{models_cls}>Models</a><a href="/watch"{watch_cls}>Why Watch</a><a href="/matchups"{matchups_cls}>Matchups</a></nav></header>'
         + f'<div class="wrap"{style_attr}>{body_html}</div></body></html>'
     )
