@@ -448,30 +448,33 @@ const Sideline=(()=>{
 """
 
 CSS = """
-:root{--bg:#0d1117;--card:#161b22;--raise:#1c232d;--line:#30363d;--hair:#21262d;--fg:#e6edf3;--mute:#8b949e;
---acc:#58a6ff;--up:#3fb950;--down:#f0883e;--neg:#f85149;--warn:#d29922;--ink:#04111f;
---r:14px;--r-sm:9px;--pad:20px}
+:root{--bg:#07080A;--card:#0D0F14;--raise:#13161E;--line:#2A303E;--hair:#1D212B;--fg:#F2F4F8;--mute:#8D95A5;
+--acc:#2EE6A6;--up:#2EE6A6;--down:#F5653B;--neg:#F5653B;--warn:#E5B85C;--ink:#04111F;
+--r:6px;--r-sm:4px;--pad:20px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--acc)}button{font:inherit;cursor:pointer;color:inherit}
 h1,h2,h3,p{margin:0}
-.num,.val,.pill,td,th,.big,.kv b{font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.num,.val,.pill,td,th,.big,.kv b{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
 
 /* shell */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;height:56px;padding:0 var(--pad);
-background:rgba(13,17,23,.82);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--hair)}
-.brand{font-weight:800;font-size:1.15rem;letter-spacing:-.02em;color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.brand i{width:10px;height:10px;border-radius:3px;background:var(--acc);display:block}
-.crumb{color:var(--mute);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;height:52px;padding:0 12px;
+background:#07080A;border-bottom:1px solid var(--hair)}
+@media(min-width:640px){.top{padding:0 var(--pad);gap:10px}}
+.brand{font-weight:700;font-size:1.08rem;letter-spacing:-.02em;color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;gap:9px;min-height:40px;flex:none}
+.brand i{width:4px;height:14px;background:var(--acc);display:block;box-shadow:-6px 3px 0 var(--fg),-12px 6px 0 #646D7E;margin-left:12px}
+.crumb{color:var(--mute);font-family:"JetBrains Mono",monospace;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.crumb{display:none}}
 .crumb:before{content:"/";margin-right:10px;color:var(--line)}
-.nav{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none}
-.nav a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:9px;color:var(--mute);text-decoration:none;font-size:.92rem;font-weight:600;white-space:nowrap}
-.nav a:hover{color:var(--fg);background:var(--card)}
-.nav a.on{color:var(--fg);background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
+.nav{margin-left:auto;display:inline-flex;align-items:center;gap:2px;flex:none}
+.nav a{display:inline-flex;align-items:center;height:52px;padding:0 8px;color:var(--mute);text-decoration:none;font-size:.82rem;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent}
+@media(min-width:640px){.nav{gap:4px}.nav a{padding:0 11px;font-size:.88rem}}
+.nav a:hover{color:var(--fg)}
+.nav a.on{color:var(--fg);border-bottom-color:var(--acc)}
 .wrap{max-width:1200px;margin:0 auto;padding:28px var(--pad) 72px}
-.title{font-size:clamp(2rem,6vw,2.6rem);line-height:1.08;font-weight:800;letter-spacing:-.025em}
-.title span{display:block;color:var(--mute)}
+.title{font-family:"Barlow Condensed",system-ui,sans-serif;font-size:clamp(2.2rem,6vw,3.1rem);line-height:.98;font-weight:800;letter-spacing:.01em;text-transform:uppercase}
+.title span{display:block;color:var(--mute);font-size:.65em;letter-spacing:.03em;margin-top:4px}
 .lede{color:var(--mute);margin-top:10px;max-width:60ch}
 .eyebrow{color:var(--acc);font-size:.86rem;font-weight:600;margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r)}
@@ -930,12 +933,14 @@ button.scheme-link:hover{color:var(--acc);border-bottom-color:var(--acc)}
 """
 
 HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1117">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Crect x='9' y='9' width='14' height='14' rx='4' fill='%2358a6ff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07080A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307080A'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23646D7E'/%3E%3Crect x='13' y='11' width='5' height='15' fill='%23F2F4F8'/%3E%3Crect x='20' y='6' width='6' height='20' fill='%232EE6A6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>__TITLE__</title><style>""" + CSS + """</style></head><body>"""
 
 HUB = HEAD.replace("__TITLE__", "ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
 <div class="wrap">
 <h1 class="title">Models<span id="count">Loading</span></h1>
 <p class="lede">Set the inputs, press Dyno, and see what each model predicts and why.</p>
@@ -1042,7 +1047,7 @@ fetch('/api/models').then(r=>r.json()).then(d=>{
 </script></body></html>"""
 
 MODEL = HEAD.replace("__TITLE__", "__NAME__ · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb" id="crumb"></span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb" id="crumb"></span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
 <div class="wrap">
 <div class="mhead"><div><p class="eyebrow" id="cat"></p><h1 class="title" id="name">__NAME__</h1><p class="lede" id="summary"></p><div class="from-watch" id="fromWatch" hidden></div></div>
 <div class="sideline" id="sideline" hidden></div></div>
@@ -1301,7 +1306,7 @@ fetch('/api/models/'+SLUG).then(r=>r.ok?r.json():Promise.reject()).then(m=>{meta
 </script></body></html>"""
 
 NCR = HEAD.replace("__TITLE__", "NCR Classifier · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Manufacturing</span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Manufacturing</span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
 <div class="wrap" style="max-width:820px">
 <div class="mhead"><p class="eyebrow">Manufacturing</p><h1 class="title">NCR Classifier</h1>
 <p class="lede">Paste a non-conformance description and get the likely flaw category. Demo model: TF-IDF and logistic regression trained on a small synthetic set.</p></div>
@@ -1334,7 +1339,7 @@ go.onclick=run;
 </script></body></html>"""
 
 WATCH = HEAD.replace("__TITLE__", "Why Watch · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Why Watch</span><nav class="nav" aria-label="Primary"><a href="/">Models</a><a href="/watch" class="on">Why Watch</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Why Watch</span><nav class="nav" aria-label="Primary"><a href="/">Models</a><a href="/watch" class="on">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
 <div class="wrap">
 <div class="whead">
   <div>

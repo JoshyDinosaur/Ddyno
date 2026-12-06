@@ -70,7 +70,7 @@
     else { final = 0.5 * fm.margin + 0.5 * mu.margin; used = { market: 0, form: 0.5, matchup: 0.5 }; }
     return { adjA: adjA, adjH: adjH, matchup: mu, form: fm, market: hasMkt ? o.marketHomeMargin : null,
              final: final, weights: used, homeWinProb: winProb(final, D.meta.win_prob_sd),
-             matchupLo: percentile(draws, 0.1), matchupHi: percentile(draws, 0.9) };
+             matchupLo: percentile(draws, 0.1), matchupHi: percentile(draws, 0.9), draws: draws };
   }
 
   // Edge for one cell: offense rating + defense allowed rating (both relative to the league average in that cell).
