@@ -155,16 +155,86 @@
 
   function renderHonestyBar() {
     var bar = $('#honestyBar');
+    var recLegend = S.week === 'season'
+      ? '<div class="rec-legend"><span><strong>L3G TREND</strong> (3-game slope):</span>' +
+        '<span><i class="key-dot good"></i>Rising (≥ +0.04/g)</span>' +
+        '<span><i class="key-dot warn"></i>Steady</span>' +
+        '<span><i class="key-dot bad"></i>Cooling (≤ −0.04/g)</span>' +
+        '<span class="c-mute">·</span>' +
+        '<span><strong>LAST G</strong> vs Season Avg (±0.05 EPA/p)</span></div>'
+      : '';
     if (S.view === 'def') {
       bar.className = 'honesty-bar def-mode';
-      bar.innerHTML = '<strong>DEFENSE EFFICIENCY (INVOLVED PLAYS):</strong> Public nflverse PBP tracks defenders on plays where they log a tackle, sack, QB hit, TFL, PBU, INT, or FF (snap-level coverage targets are not public). <strong>Negative EPA (−) = stronger defensive impact</strong>; Stop % = offense failure rate.';
+      bar.innerHTML = '<span><strong>DEFENSE EFFICIENCY (INVOLVED PLAYS):</strong> Public nflverse PBP tracks defenders on plays where they log a tackle, sack, QB hit, TFL, PBU, INT, or FF (snap-level coverage targets are not public). <strong>Negative EPA (−) = stronger defensive impact</strong>; Stop % = offense failure rate.</span>' + recLegend;
     } else if (S.view === 'teams') {
       bar.className = 'honesty-bar';
-      bar.innerHTML = '<strong>32-TEAM MATRIX:</strong> Offense EPA (+) helps the offense; Defense EPA allowed (−) helps the defense; Net EPA = Off EPA/Play minus Def EPA/Play. Click any team to inspect its full roster.';
+      bar.innerHTML = '<span><strong>32-TEAM MATRIX:</strong> Offense EPA (+) helps the offense; Defense EPA allowed (−) helps the defense; Net EPA = Off EPA/Play minus Def EPA/Play. Click any team to inspect its full roster.</span>' + recLegend;
     } else {
       bar.className = 'honesty-bar';
-      bar.innerHTML = '<strong>OFFENSE EFFICIENCY:</strong> Positive EPA (+) favors the offense. Dropbacks include sacks and QB scrambles; <strong>EPA/Catch</strong> measures completed receptions only. Click any player for position percentiles and every-game logs.';
+      bar.innerHTML = '<span><strong>OFFENSE EFFICIENCY:</strong> Positive EPA (+) favors the offense. Dropbacks include sacks and QB scrambles; <strong>EPA/Catch</strong> measures completed receptions only. Click any player for position percentiles and every-game logs.</span>' + recLegend;
     }
+  }
+
+  /* ---------- Recency Snapshot Helpers (L3G + Last Game) ---------- */
+  var COL_HEX = { 'c-good': GOOD, 'c-warn': GOLD, 'c-bad': BAD };
+
+  function trendInfo(slope, nGames) {
+    if (nGames == null || nGames < 2 || slope == null) return { cls: 'c-warn', arrow: '→' };
+    if (slope >= 0.04) return { cls: 'c-good', arrow: '↗' };
+    if (slope <= -0.04) return { cls: 'c-bad', arrow: '↘' };
+    return { cls: 'c-warn', arrow: '→' };
+  }
+
+  function lastGameInfo(lastEpa, seasonEpa, isDef, gp) {
+    if (lastEpa == null) return { cls: 'c-mute', delta: null };
+    if (gp != null && gp <= 1 || seasonEpa == null) return { cls: 'c-warn', delta: 0 };
+    var delta = isDef ? -(lastEpa - seasonEpa) : (lastEpa - seasonEpa);
+    var cls = delta >= 0.05 ? 'c-good' : delta <= -0.05 ? 'c-bad' : 'c-warn';
+    return { cls: cls, delta: delta };
+  }
+
+  function renderL3Cell(rec) {
+    if (!rec || rec[0] == null) return '<td>—</td>';
+    var l3 = rec[0], slope = rec[2], seq = rec[3] || [];
+    var ti = trendInfo(slope, seq.length);
+    var seqStr = seq.map(function (v) { return v == null ? '—' : sgn(v, 2); }).join(' / ');
+    return '<td><div class="rec-cell"><span class="rec-val ' + ti.cls + '">' + sgn(l3) + ' ' + ti.arrow + '</span>' +
+      '<span class="rec-seq">' + seqStr + '</span></div></td>';
+  }
+
+  function renderLastCell(rec, seasonEpa, isDef, gp) {
+    if (!rec || rec[4] == null) return '<td>—</td>';
+    var lastEpa = rec[4], wk = rec[6], opp = rec[7];
+    var li = lastGameInfo(lastEpa, seasonEpa, isDef, gp);
+    var dTag = li.delta == null || gp <= 1 ? '' : ' · ' + (li.delta >= 0 ? '▲' : '▼') + Math.abs(li.delta).toFixed(2);
+    return '<td><div class="rec-cell"><span class="rec-val ' + li.cls + '">' + sgn(lastEpa) + '</span>' +
+      '<span class="rec-seq">W' + wk + ' ' + esc(opp) + dTag + '</span></div></td>';
+  }
+
+  function teamRecency(teamObj, scope, side) {
+    var wks = teamObj.by_week || [];
+    if (!wks.length) return null;
+    var last3 = wks.slice(-3);
+    var idx = side === 'off' ? TOFF_IDX : TDEF_IDX;
+    var sumP = 0, sumE = 0, seq = [];
+    last3.forEach(function (wk) {
+      var arr = wk[scope][side];
+      var pl = arr[idx.plays] || 0;
+      var te = arr[idx.total_epa] || 0;
+      sumP += pl;
+      sumE += te;
+      seq.push(arr[idx.epa_play] == null ? null : Number(arr[idx.epa_play].toFixed(2)));
+    });
+    var l3Epa = sumP > 0 ? Number((sumE / sumP).toFixed(3)) : null;
+    var trend = 0;
+    if (seq.length >= 2 && seq[0] != null && seq[seq.length - 1] != null) {
+      var fv = side === 'def' ? -seq[0] : seq[0];
+      var lv = side === 'def' ? -seq[seq.length - 1] : seq[seq.length - 1];
+      trend = Number(((lv - fv) / (seq.length - 1)).toFixed(3));
+    }
+    var lw = wks[wks.length - 1];
+    var lArr = lw[scope][side];
+    return [l3Epa, sumP, trend, seq, lArr[idx.epa_play], lArr[idx.plays], lw.w, lw.opp];
   }
 
   /* ---------- Team Efficiency Dossier Banner ---------- */
@@ -233,15 +303,26 @@
       '<text x="' + (padL - 5) + '" y="' + (botY) + '" font-family="JetBrains Mono, monospace" font-size="8" fill="#646D7E" text-anchor="end">' + MINUS + maxE.toFixed(2) + '</text>' +
       barsSvg + '</svg>';
 
+    var oRec = teamRecency(t, S.scope, 'off');
+    var dRec = teamRecency(t, S.scope, 'def');
+    var oTi = oRec ? trendInfo(oRec[2], oRec[3].length) : { cls: 'c-mute', arrow: '' };
+    var dTi = dRec ? trendInfo(dRec[2], dRec[3].length) : { cls: 'c-mute', arrow: '' };
+    var oLi = oRec ? lastGameInfo(oRec[4], oEpa, false, t.gp) : { cls: 'c-mute', delta: null };
+    var dLi = dRec ? lastGameInfo(dRec[4], dEpa, true, t.gp) : { cls: 'c-mute', delta: null };
+    var oSeq = oRec ? oRec[3].map(function (v) { return v == null ? '—' : sgn(v, 2); }).join(' / ') : '—';
+    var dSeq = dRec ? dRec[3].map(function (v) { return v == null ? '—' : sgn(v, 2); }).join(' / ') : '—';
+
     box.innerHTML =
       '<div>' +
       '<div class="td-head"><div><h2 class="td-name">' + esc(t.name) + '</h2><i class="td-rule" style="background:' + col + '"></i></div>' +
       '<button type="button" class="micro-btn" id="clearTeamBtn">All 32 Teams</button></div>' +
       '<div class="td-kpis">' +
-      '<div class="td-kpi"><div class="k">OFF EPA/PLAY</div><div class="v ' + (oEpa >= 0 ? 'c-good' : 'c-bad') + '">' + sgn(oEpa) + '</div><div class="r">Rank ' + teamRank(S.team, 'off', TOFF_IDX.epa_play) + '</div></div>' +
-      '<div class="td-kpi"><div class="k">OFF SUCC %</div><div class="v">' + pct(oSucc) + '</div><div class="r">Pass ' + sgn(o[TOFF_IDX.epa_db], 2) + ' · Rush ' + sgn(o[TOFF_IDX.epa_rush], 2) + '</div></div>' +
-      '<div class="td-kpi"><div class="k">DEF EPA/PLAY</div><div class="v ' + (dEpa <= 0 ? 'c-good' : 'c-bad') + '">' + sgn(dEpa) + '</div><div class="r">Rank ' + teamRank(S.team, 'def', TDEF_IDX.epa_play) + '</div></div>' +
-      '<div class="td-kpi"><div class="k">DEF STOP %</div><div class="v">' + pct(dStop) + '</div><div class="r">' + d[TDEF_IDX.takeaways] + ' takeaways</div></div>' +
+      '<div class="td-kpi"><div class="k">OFF EPA/PLAY</div><div class="v ' + (oEpa >= 0 ? 'c-good' : 'c-bad') + '">' + sgn(oEpa) + '</div><div class="r">Rank ' + teamRank(S.team, 'off', TOFF_IDX.epa_play) + ' · Succ ' + pct(oSucc) + '</div></div>' +
+      '<div class="td-kpi"><div class="k">OFF L3G ' + oTi.arrow + '</div><div class="v ' + oTi.cls + '">' + (oRec ? sgn(oRec[0]) : '—') + '</div><div class="r">' + oSeq + '</div></div>' +
+      '<div class="td-kpi"><div class="k">OFF LAST GAME</div><div class="v ' + oLi.cls + '">' + (oRec ? sgn(oRec[4]) : '—') + '</div><div class="r">' + (oRec ? 'W' + oRec[6] + ' ' + oRec[7] + ' · Pass ' + sgn(o[TOFF_IDX.epa_db], 2) : '—') + '</div></div>' +
+      '<div class="td-kpi"><div class="k">DEF EPA/PLAY</div><div class="v ' + (dEpa <= 0 ? 'c-good' : 'c-bad') + '">' + sgn(dEpa) + '</div><div class="r">Rank ' + teamRank(S.team, 'def', TDEF_IDX.epa_play) + ' · Stop ' + pct(dStop) + '</div></div>' +
+      '<div class="td-kpi"><div class="k">DEF L3G ' + dTi.arrow + '</div><div class="v ' + dTi.cls + '">' + (dRec ? sgn(dRec[0]) : '—') + '</div><div class="r">' + dSeq + '</div></div>' +
+      '<div class="td-kpi"><div class="k">DEF LAST GAME</div><div class="v ' + dLi.cls + '">' + (dRec ? sgn(dRec[4]) : '—') + '</div><div class="r">' + (dRec ? 'W' + dRec[6] + ' ' + dRec[7] + ' · ' + d[TDEF_IDX.takeaways] + ' TK' : '—') + '</div></div>' +
       '</div></div>' +
       '<div class="td-chart-box">' +
       '<div class="td-chart-head"><span>WEEKLY TEAM EFFICIENCY (CLICK WEEK TO FILTER)</span><span><span style="color:' + GOOD + '">■</span> OFF EPA &nbsp; <span style="color:#58A6FF">■</span> DEF GOOD / <span style="color:' + BAD + '">■</span> POOR</span></div>' +
@@ -268,12 +349,14 @@
 
     if (isSeason) {
       var list = side === 'off' ? D.off_players : D.def_players;
+      var recKey = S.scope === 'comp' ? 'rec_comp' : 'rec_whole';
       list.forEach(function (p) {
         var arr = p[S.scope];
         if (!arr) return;
         rows.push({
           id: p.id, name: p.name, short: p.short, pos: p.pos, grp: p.grp,
-          num: p.num, team: p.team, gp: p.gp, opp: null, home: null, stats: arr
+          num: p.num, team: p.team, gp: p.gp, opp: null, home: null, stats: arr,
+          rec: p[recKey] || null
         });
       });
     } else {
@@ -284,7 +367,7 @@
         rows.push({
           id: r[0], name: r[1], short: r[2], pos: r[3], grp: r[4],
           num: r[5], team: r[6], opp: r[7], home: r[8], gid: r[9],
-          gp: 1, stats: r.slice(10)
+          gp: 1, stats: r.slice(10), rec: null
         });
       });
     }
@@ -307,7 +390,17 @@
     var dir = S.sortDir === 'asc' ? 1 : -1;
     var colIdx = idxMap[sk] != null ? idxMap[sk] : 0;
     rows.sort(function (a, b) {
-      var va = a.stats[colIdx], vb = b.stats[colIdx];
+      var va, vb;
+      if (sk === '_l3') {
+        va = a.rec ? a.rec[0] : null;
+        vb = b.rec ? b.rec[0] : null;
+      } else if (sk === '_last') {
+        va = a.rec ? a.rec[4] : null;
+        vb = b.rec ? b.rec[4] : null;
+      } else {
+        va = a.stats[colIdx];
+        vb = b.stats[colIdx];
+      }
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
@@ -346,11 +439,14 @@
     var tfText = S.week === 'season' ? 'Season (Wk 1–' + D.meta.through_week + ')' : 'Week ' + S.week;
     $('#boardCount').textContent = rows.length + ' ' + (side === 'off' ? 'OFFENSIVE' : 'DEFENSIVE') + ' PLAYERS · ' + tfText.toUpperCase() + ' · MIN ' + minP + ' PLAYS';
 
+    var isSeason = S.week === 'season';
+    var recCols = isSeason ? [{ k: '_l3', lbl: 'L3G EPA' }, { k: '_last', lbl: 'LAST G' }] : [];
     var offCols = [
       { k: '_rk', lbl: 'RK', nosort: true },
       { k: '_pl', lbl: 'PLAYER', nosort: true },
       { k: 'plays', lbl: 'PLAYS' },
-      { k: 'epa_play', lbl: 'EPA/PLAY' },
+      { k: 'epa_play', lbl: 'EPA/PLAY' }
+    ].concat(recCols).concat([
       { k: 'total_epa', lbl: 'TOT EPA' },
       { k: 'succ', lbl: 'SUCC %' },
       { k: 'epa_db', lbl: 'EPA/DB', hiPos: 'QB' },
@@ -360,12 +456,13 @@
       { k: 'expl', lbl: 'EXPL %' },
       { k: 'yards', lbl: 'YDS' },
       { k: 'tds', lbl: 'TD' }
-    ];
+    ]);
     var defCols = [
       { k: '_rk', lbl: 'RK', nosort: true },
       { k: '_pl', lbl: 'PLAYER', nosort: true },
       { k: 'plays', lbl: 'PLAYS' },
-      { k: 'epa_play', lbl: 'EPA/PLAY' },
+      { k: 'epa_play', lbl: 'EPA/PLAY' }
+    ].concat(recCols).concat([
       { k: 'total_epa', lbl: 'TOT EPA' },
       { k: 'stop_rate', lbl: 'STOP %' },
       { k: 'epa_pass', lbl: 'PASS EPA' },
@@ -376,7 +473,7 @@
       { k: 'pbu', lbl: 'PBU' },
       { k: 'ints', lbl: 'INT' },
       { k: 'tackles', lbl: 'TKL' }
-    ];
+    ]);
 
     var cols = side === 'off' ? offCols : defCols;
     var thead = '<thead><tr>' + cols.map(function (c) {
@@ -394,6 +491,7 @@
         (r.opp ? (' · ' + (r.home ? 'vs ' : '@ ') + r.opp) : (' · ' + r.gp + 'G'));
       var plCell = '<td><div class="pl-cell"><i class="pl-pip" style="background:' + tCol + '"></i><div class="pl-main">' +
         '<span class="pl-name">' + esc(r.name) + '</span><span class="pl-sub">' + esc(subMeta) + '</span></div></div></td>';
+      var recHtml = isSeason ? (renderL3Cell(r.rec) + renderLastCell(r.rec, st[I.epa_play], side === 'def', r.gp)) : '';
 
       if (side === 'off') {
         var tot = st[I.total_epa];
@@ -402,6 +500,7 @@
           plCell +
           '<td>' + st[I.plays] + '</td>' +
           '<td class="epa-cell">' + epaInlineBar(st[I.epa_play], scale, false) + '</td>' +
+          recHtml +
           '<td class="' + (tot >= 0 ? 'c-good' : 'c-bad') + '">' + sgn(tot, 1) + '</td>' +
           '<td>' + pct(st[I.succ]) + '</td>' +
           '<td>' + sgn(st[I.epa_db]) + '</td>' +
@@ -419,6 +518,7 @@
           plCell +
           '<td>' + st[I.plays] + '</td>' +
           '<td class="epa-cell">' + epaInlineBar(st[I.epa_play], scale, true) + '</td>' +
+          recHtml +
           '<td class="' + (dtot <= 0 ? 'c-good' : 'c-bad') + '">' + sgn(dtot, 1) + '</td>' +
           '<td>' + pct(st[I.stop_rate]) + '</td>' +
           '<td>' + sgn(st[I.epa_pass]) + '</td>' +
@@ -440,12 +540,15 @@
   function renderTeamsBoard() {
     var keys = Object.keys(D.teams);
     var q = S.q.trim().toLowerCase();
+    var isSeason = S.week === 'season';
     var list = keys.map(function (k) {
       var t = D.teams[k];
-      var o, d, gp = t.gp;
-      if (S.week === 'season') {
+      var o, d, gp = t.gp, oRec = null, dRec = null;
+      if (isSeason) {
         o = t[S.scope].off;
         d = t[S.scope].def;
+        oRec = teamRecency(t, S.scope, 'off');
+        dRec = teamRecency(t, S.scope, 'def');
       } else {
         var wkObj = t.by_week.find(function (w) { return w.w === Number(S.week); });
         if (!wkObj) return null;
@@ -461,10 +564,16 @@
         color: t.color,
         gp: gp,
         off_epa: offEpa,
+        off_l3: oRec ? oRec[0] : null,
+        off_last: oRec ? oRec[4] : null,
+        off_rec: oRec,
         off_pass: o[TOFF_IDX.epa_db],
         off_rush: o[TOFF_IDX.epa_rush],
         off_succ: o[TOFF_IDX.succ],
         def_epa: defEpa,
+        def_l3: dRec ? dRec[0] : null,
+        def_last: dRec ? dRec[4] : null,
+        def_rec: dRec,
         def_pass: d[TDEF_IDX.epa_db],
         def_rush: d[TDEF_IDX.epa_rush],
         stop_rate: d[TDEF_IDX.stop_rate],
@@ -484,7 +593,7 @@
       return (va - vb) * dir;
     });
 
-    var tfText = S.week === 'season' ? 'Season' : 'Week ' + S.week;
+    var tfText = isSeason ? 'Season' : 'Week ' + S.week;
     $('#boardCount').textContent = list.length + ' TEAMS · ' + tfText.toUpperCase() + ' · CLICK A TEAM TO BROWSE ROSTER';
 
     var cols = [
@@ -492,15 +601,17 @@
       { k: '_tm', lbl: 'TEAM', nosort: true },
       { k: 'gp', lbl: 'GP' },
       { k: 'net_epa', lbl: 'NET EPA/P' },
-      { k: 'off_epa', lbl: 'OFF EPA/P' },
+      { k: 'off_epa', lbl: 'OFF EPA/P' }
+    ].concat(isSeason ? [{ k: 'off_l3', lbl: 'OFF L3G' }, { k: 'off_last', lbl: 'OFF LAST' }] : []).concat([
       { k: 'off_pass', lbl: 'OFF PASS' },
       { k: 'off_rush', lbl: 'OFF RUSH' },
       { k: 'off_succ', lbl: 'OFF SUCC' },
-      { k: 'def_epa', lbl: 'DEF EPA/P' },
+      { k: 'def_epa', lbl: 'DEF EPA/P' }
+    ]).concat(isSeason ? [{ k: 'def_l3', lbl: 'DEF L3G' }, { k: 'def_last', lbl: 'DEF LAST' }] : []).concat([
       { k: 'def_pass', lbl: 'DEF PASS' },
       { k: 'def_rush', lbl: 'DEF RUSH' },
       { k: 'stop_rate', lbl: 'DEF STOP' }
-    ];
+    ]);
     var thead = '<thead><tr>' + cols.map(function (c) {
       var sorted = S.teamSortKey === c.k;
       var arrow = sorted ? (S.teamSortDir === 'desc' ? ' ▼' : ' ▲') : '';
@@ -509,16 +620,20 @@
 
     var tbody = '<tbody>' + list.map(function (r, idx) {
       var col = liftColor(r.color);
+      var offRecHtml = isSeason ? (renderL3Cell(r.off_rec) + renderLastCell(r.off_rec, r.off_epa, false, r.gp)) : '';
+      var defRecHtml = isSeason ? (renderL3Cell(r.def_rec) + renderLastCell(r.def_rec, r.def_epa, true, r.gp)) : '';
       return '<tr data-tm-row="' + r.team + '" tabindex="0">' +
         '<td class="c-mute">' + (idx + 1) + '</td>' +
         '<td><div class="pl-cell"><i class="pl-pip" style="background:' + col + '"></i><div class="pl-main"><span class="pl-name">' + esc(r.name) + '</span><span class="pl-sub">' + r.team + '</span></div></div></td>' +
         '<td>' + r.gp + '</td>' +
         '<td class="epa-cell">' + epaInlineBar(r.net_epa, 0.3, false) + '</td>' +
         '<td class="' + (r.off_epa >= 0 ? 'c-good' : 'c-bad') + '">' + sgn(r.off_epa) + '</td>' +
+        offRecHtml +
         '<td>' + sgn(r.off_pass) + '</td>' +
         '<td>' + sgn(r.off_rush) + '</td>' +
         '<td>' + pct(r.off_succ) + '</td>' +
         '<td class="' + (r.def_epa <= 0 ? 'c-good' : 'c-bad') + '">' + sgn(r.def_epa) + '</td>' +
+        defRecHtml +
         '<td>' + sgn(r.def_pass) + '</td>' +
         '<td>' + sgn(r.def_rush) + '</td>' +
         '<td>' + pct(r.stop_rate) + '</td>' +
@@ -704,9 +819,20 @@
       kpis.push({ k: 'PASS vs RUN EPA', v: sgn(st[I.epa_pass], 2), c: (st[I.epa_pass] || 0) <= 0 ? GOOD : BAD, s: 'Run ' + sgn(st[I.epa_run], 2) + ' (' + st[I.pass_plays] + 'p/' + st[I.run_plays] + 'r)' });
     }
 
-    var kpiHtml = '<div class="d-kpis">' + kpis.map(function (kp) {
-      return '<div class="d-kpi"><div class="k">' + kp.k + '</div><div class="v" style="color:' + kp.c + '">' + kp.v + '</div><div class="s">' + kp.s + '</div></div>';
-    }).join('') + '</div>';
+    var kpiHtml = (function () {
+      var rec = p[S.scope === 'comp' ? 'rec_comp' : 'rec_whole'];
+      if (rec) {
+        var ti = trendInfo(rec[2], rec[3].length);
+        var li = lastGameInfo(rec[4], st[I.epa_play], side === 'def', p.gp);
+        var seqStr = rec[3].map(function (v) { return v == null ? '—' : sgn(v, 2); }).join(' / ');
+        var dSub = li.delta == null || p.gp <= 1 ? (rec[5] + ' plays') : ((li.delta >= 0 ? '▲' : '▼') + Math.abs(li.delta).toFixed(2) + ' vs avg · ' + rec[5] + ' pl');
+        kpis.push({ k: 'L3G SNAPSHOT ' + ti.arrow, v: sgn(rec[0]), c: COL_HEX[ti.cls] || '#F2F4F8', s: seqStr });
+        kpis.push({ k: 'LAST G (W' + rec[6] + ' ' + rec[7] + ')', v: sgn(rec[4]), c: COL_HEX[li.cls] || '#F2F4F8', s: dSub });
+      }
+      return '<div class="d-kpis">' + kpis.map(function (kp) {
+        return '<div class="d-kpi"><div class="k">' + kp.k + '</div><div class="v" style="color:' + kp.c + '">' + kp.v + '</div><div class="s">' + kp.s + '</div></div>';
+      }).join('') + '</div>';
+    })();
 
     /* 2. Position Percentiles */
     var pctSpecs = side === 'off' ? [
@@ -1009,7 +1135,7 @@
       if (th) {
         var k = th.getAttribute('data-sort');
         if (S.sortKey === k) S.sortDir = S.sortDir === 'desc' ? 'asc' : 'desc';
-        else { S.sortKey = k; S.sortDir = (S.view === 'def' && (k === 'epa_play' || k === 'total_epa' || k === 'epa_pass' || k === 'epa_run')) ? 'asc' : 'desc'; }
+        else { S.sortKey = k; S.sortDir = (S.view === 'def' && (k === 'epa_play' || k === 'total_epa' || k === 'epa_pass' || k === 'epa_run' || k === '_l3' || k === '_last')) ? 'asc' : 'desc'; }
         renderBoard();
         return true;
       }
