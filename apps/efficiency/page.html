@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307080A'/%3E%3Crect x='6' y='17' width='5' height='9' fill='%23646D7E'/%3E%3Crect x='13' y='11' width='5' height='15' fill='%23F2F4F8'/%3E%3Crect x='20' y='6' width='6' height='20' fill='%232EE6A6'/%3E%3C/svg%3E">
+<title>Current Efficiency Stats · ddyno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/efficiency/style.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="/">
+    <svg class="brand-mark" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true">
+      <rect x="0" y="9" width="4" height="7" fill="#646D7E"/>
+      <rect x="6" y="5" width="4" height="11" fill="#F2F4F8"/>
+      <rect x="12" y="0" width="5" height="16" fill="#2EE6A6"/>
+    </svg>
+    <span>ddyno</span>
+  </a>
+  <span class="crumb">EFFICIENCY</span>
+  <nav class="mnav" aria-label="Primary">
+    <a href="/">Models</a>
+    <a href="/watch">Why Watch</a>
+    <a href="/matchups">Matchups</a>
+    <a href="/efficiency" class="on" aria-current="page">Efficiency</a>
+  </nav>
+</header>
+
+<div class="team-strip-bar" aria-label="32 NFL Teams">
+  <div class="team-strip" id="teamStrip">
+    <div class="strip-skel"></div>
+    <div class="strip-skel"></div>
+    <div class="strip-skel"></div>
+    <div class="strip-skel"></div>
+    <div class="strip-skel"></div>
+    <div class="strip-skel"></div>
+  </div>
+</div>
+
+<main class="shell">
+  <div id="err" class="alert-err" role="alert" hidden></div>
+
+  <div id="skel" class="skel-wrap" aria-hidden="true">
+    <div class="skel-line w40"></div>
+    <div class="skel-block h64"></div>
+    <div class="skel-block h36"></div>
+    <div class="skel-block h320"></div>
+  </div>
+
+  <div id="app" hidden>
+    <section class="intro-band">
+      <div class="intro-left">
+        <div class="kicker" id="metaLine">2026 REGULAR SEASON · LOADING</div>
+        <h1 class="page-title">Current Efficiency Stats</h1>
+        <p class="page-lede">Season totals and every-game EPA, success rate, and skill-position efficiency across all 32 teams. Click any player for their full game log and position percentiles.</p>
+      </div>
+      <div class="intro-stats" id="leagueSummary"></div>
+    </section>
+
+    <section class="team-dossier" id="teamDossier" hidden aria-label="Selected team efficiency summary"></section>
+
+    <div class="cmd-sticky" id="cmdBar">
+      <div class="cmd-inner">
+        <div class="cmd-row-top">
+          <div class="seg-tabs" id="viewTabs" role="tablist" aria-label="Efficiency view">
+            <button type="button" role="tab" data-view="off" aria-selected="true" class="on">Offense</button>
+            <button type="button" role="tab" data-view="def" aria-selected="false">Defense</button>
+            <button type="button" role="tab" data-view="teams" aria-selected="false">32 Teams</button>
+          </div>
+
+          <div class="pos-pills" id="posPills" role="group" aria-label="Position filter"></div>
+
+          <div class="scope-tabs" id="scopeTabs" role="group" aria-label="Play scope">
+            <button type="button" data-scope="whole" class="on">Whole Game</button>
+            <button type="button" data-scope="comp">5–95% WP</button>
+          </div>
+        </div>
+
+        <div class="cmd-row-bot">
+          <div class="search-wrap">
+            <input type="search" id="searchInput" placeholder="Filter player or team (e.g. Mahomes, Chase, KC)..." aria-label="Search player or team">
+          </div>
+          <div class="ctrl-group">
+            <label for="weekSel" class="sr-only">Timeframe</label>
+            <select id="weekSel" aria-label="Timeframe"></select>
+            <label for="minPlaysSel" class="sr-only">Minimum plays</label>
+            <select id="minPlaysSel" aria-label="Minimum plays"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="honesty-bar" id="honestyBar"></div>
+
+    <section class="week-games-strip" id="weekGamesStrip" hidden aria-label="Selected week games"></section>
+
+    <section class="board-section" aria-label="Efficiency leaderboard">
+      <div class="board-meta">
+        <span id="boardCount" class="mono">—</span>
+        <span class="mono muted" id="boardHint">CLICK ANY ROW FOR EVERY-GAME LOG</span>
+      </div>
+      <div class="tbl-wrap" id="boardWrap">
+        <table class="eff-tbl" id="boardTbl"></table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerName" hidden>
+  <div class="drawer-head">
+    <div class="drawer-head-top">
+      <span class="mono muted" id="drawerMeta">PLAYER DOSSIER</span>
+      <div class="drawer-head-actions">
+        <button type="button" class="micro-btn" id="drawerSideBtn" hidden>Switch side</button>
+        <button type="button" class="micro-btn" id="drawerCopyBtn">Copy link</button>
+        <button type="button" class="close-btn" id="drawerClose" aria-label="Close player dossier">✕</button>
+      </div>
+    </div>
+    <div class="drawer-title-row">
+      <div>
+        <h2 class="drawer-name" id="drawerName">—</h2>
+        <div class="drawer-sub" id="drawerSub">—</div>
+      </div>
+      <div class="scope-tabs small" id="drawerScopeTabs" role="group" aria-label="Drawer play scope">
+        <button type="button" data-scope="whole" class="on">Whole</button>
+        <button type="button" data-scope="comp">5–95% WP</button>
+      </div>
+    </div>
+    <i class="drawer-team-rule" id="drawerRule"></i>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script src="/efficiency/app.js"></script>
+</body>
+</html>
