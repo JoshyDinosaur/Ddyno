@@ -729,6 +729,25 @@ def build():
                         target["ff"] += role["ff"]
 
     # 6. Build packed season & game payloads
+    def pack_recency(g_list, is_def: bool):
+        if not g_list:
+            return None
+        last3 = g_list[-3:]
+        l3_plays = sum(v[4]["plays"] for _, v in last3)
+        l3_epa_sum = sum(v[4]["epa"] for _, v in last3)
+        l3_epa = r_or_none(l3_epa_sum, l3_plays)
+        g_epas = [r_or_none(v[4]["epa"], v[4]["plays"], 2) for _, v in last3]
+        if len(g_epas) >= 2 and g_epas[0] is not None and g_epas[-1] is not None:
+            first_v = -g_epas[0] if is_def else g_epas[0]
+            last_v = -g_epas[-1] if is_def else g_epas[-1]
+            trend = round((last_v - first_v) / (len(g_epas) - 1), 3)
+        else:
+            trend = 0.0
+        last_wk, _, last_opp, _, last_acc = g_list[-1][1]
+        last_plays = int(last_acc["plays"])
+        last_epa = r_or_none(last_acc["epa"], last_plays)
+        return [l3_epa, int(l3_plays), trend, g_epas, last_epa, last_plays, int(last_wk), str(last_opp)]
+
     off_players_out = []
     off_games_out = {}
     for pid, meta in off_meta.items():
@@ -752,6 +771,8 @@ def build():
             "gp": len(g_whole),
             "whole": pack_off(w_acc),
             "comp": pack_off(c_acc) if c_acc and c_acc["plays"] > 0 else None,
+            "rec_whole": pack_recency(g_whole, False),
+            "rec_comp": pack_recency(g_comp, False),
         })
         off_games_out[pid] = {
             "whole": [[v[0], gid, v[1], v[2], v[3]] + pack_off(v[4]) for gid, v in g_whole],
@@ -779,6 +800,8 @@ def build():
             "gp": len(g_whole),
             "whole": pack_def(w_acc),
             "comp": pack_def(c_acc) if c_acc and c_acc["plays"] > 0 else None,
+            "rec_whole": pack_recency(g_whole, True),
+            "rec_comp": pack_recency(g_comp, True),
         })
         def_games_out[pid] = {
             "whole": [[v[0], gid, v[1], v[2], v[3]] + pack_def(v[4]) for gid, v in g_whole],
@@ -799,6 +822,7 @@ def build():
         "games": games_meta,
         "off_cols": OFF_COLS,
         "def_cols": DEF_COLS,
+        "rec_cols": ["l3_epa", "l3_plays", "trend", "g_epas", "last_epa", "last_plays", "last_wk", "last_opp"],
         "team_off_cols": TEAM_OFF_COLS,
         "team_def_cols": TEAM_DEF_COLS,
         "teams": teams_out,
