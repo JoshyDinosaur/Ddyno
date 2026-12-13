@@ -465,11 +465,11 @@ background:#07080A;border-bottom:1px solid var(--hair)}
 .brand{font-weight:700;font-size:1.08rem;letter-spacing:-.02em;color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;gap:9px;min-height:40px;flex:none}
 .brand i{width:4px;height:14px;background:var(--acc);display:block;box-shadow:-6px 3px 0 var(--fg),-12px 6px 0 #646D7E;margin-left:12px}
 .crumb{color:var(--mute);font-family:"JetBrains Mono",monospace;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:480px){.crumb{display:none}}
+@media(max-width:539px){.crumb{display:none}}
 .crumb:before{content:"/";margin-right:10px;color:var(--line)}
 .nav{margin-left:auto;display:inline-flex;align-items:center;gap:2px;flex:none}
-.nav a{display:inline-flex;align-items:center;height:52px;padding:0 8px;color:var(--mute);text-decoration:none;font-size:.82rem;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent}
-@media(min-width:640px){.nav{gap:4px}.nav a{padding:0 11px;font-size:.88rem}}
+.nav a{display:inline-flex;align-items:center;height:52px;padding:0 6px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap;border-bottom:2px solid transparent}
+@media(min-width:540px){.nav{gap:4px}.nav a{padding:0 11px;font-size:.88rem}}
 .nav a:hover{color:var(--fg)}
 .nav a.on{color:var(--fg);border-bottom-color:var(--acc)}
 .wrap{max-width:1200px;margin:0 auto;padding:28px var(--pad) 72px}
@@ -940,7 +940,7 @@ HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>__TITLE__</title><style>""" + CSS + """</style></head><body>"""
 
 HUB = HEAD.replace("__TITLE__", "ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a><a href="/efficiency">Efficiency</a></nav></header>
 <div class="wrap">
 <h1 class="title">Models<span id="count">Loading</span></h1>
 <p class="lede">Set the inputs, press Dyno, and see what each model predicts and why.</p>
@@ -1047,7 +1047,7 @@ fetch('/api/models').then(r=>r.json()).then(d=>{
 </script></body></html>"""
 
 MODEL = HEAD.replace("__TITLE__", "__NAME__ · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb" id="crumb"></span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb" id="crumb"></span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a><a href="/efficiency">Efficiency</a></nav></header>
 <div class="wrap">
 <div class="mhead"><div><p class="eyebrow" id="cat"></p><h1 class="title" id="name">__NAME__</h1><p class="lede" id="summary"></p><div class="from-watch" id="fromWatch" hidden></div></div>
 <div class="sideline" id="sideline" hidden></div></div>
@@ -1306,7 +1306,7 @@ fetch('/api/models/'+SLUG).then(r=>r.ok?r.json():Promise.reject()).then(m=>{meta
 </script></body></html>"""
 
 NCR = HEAD.replace("__TITLE__", "NCR Classifier · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Manufacturing</span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Manufacturing</span><nav class="nav" aria-label="Primary"><a href="/" class="on">Models</a><a href="/watch">Why Watch</a><a href="/matchups">Matchups</a><a href="/efficiency">Efficiency</a></nav></header>
 <div class="wrap" style="max-width:820px">
 <div class="mhead"><p class="eyebrow">Manufacturing</p><h1 class="title">NCR Classifier</h1>
 <p class="lede">Paste a non-conformance description and get the likely flaw category. Demo model: TF-IDF and logistic regression trained on a small synthetic set.</p></div>
@@ -1339,7 +1339,7 @@ go.onclick=run;
 </script></body></html>"""
 
 WATCH = HEAD.replace("__TITLE__", "Why Watch · ddyno") + """
-<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Why Watch</span><nav class="nav" aria-label="Primary"><a href="/">Models</a><a href="/watch" class="on">Why Watch</a><a href="/matchups">Matchups</a></nav></header>
+<header class="top"><a class="brand" href="/"><i></i>ddyno</a><span class="crumb">Why Watch</span><nav class="nav" aria-label="Primary"><a href="/">Models</a><a href="/watch" class="on">Why Watch</a><a href="/matchups">Matchups</a><a href="/efficiency">Efficiency</a></nav></header>
 <div class="wrap">
 <div class="whead">
   <div>

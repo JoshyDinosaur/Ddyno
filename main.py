@@ -20,12 +20,14 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
+from starlette.middleware.gzip import GZipMiddleware
 
 import apps
 import ui
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="ddyno")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # ------------------------------------------------------------------ model registry
 REGISTRY = {}
