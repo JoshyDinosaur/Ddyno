@@ -1251,7 +1251,8 @@
     });
   }
 
-  fetch('/api/efficiency')
+  var VER = (document.body && document.body.getAttribute('data-v')) || '4';
+  fetch('/api/efficiency?v=' + encodeURIComponent(VER))
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (j) { D = j; init(); })
     .catch(function (e) {
