@@ -5,6 +5,7 @@ pipeline/efficiency/export_efficiency.py into data/efficiency_season.json and da
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -31,6 +32,7 @@ _STATE: dict = {
     "page": None,
     "style": None,
     "app": None,
+    "ver": "1",
     "error": None,
 }
 
@@ -38,9 +40,11 @@ try:
     _STATE["season_bytes"] = _SEASON_PATH.read_bytes()
     _STATE["season"] = json.loads(_STATE["season_bytes"])
     _STATE["games"] = json.loads(_GAMES_PATH.read_bytes())
-    _STATE["page"] = _PAGE_PATH.read_text(encoding="utf-8")
     _STATE["style"] = _STYLE_PATH.read_bytes()
     _STATE["app"] = _APP_PATH.read_bytes()
+    _ver = hashlib.sha1(_STATE["season_bytes"] + _STATE["style"] + _STATE["app"]).hexdigest()[:8]
+    _STATE["ver"] = _ver
+    _STATE["page"] = _PAGE_PATH.read_text(encoding="utf-8").replace("__VER__", _ver)
 
     season = _STATE["season"]
     games = _STATE["games"]
@@ -104,7 +108,11 @@ def api_efficiency():
     """Season totals, 32-team efficiency splits, and player directory."""
     if _STATE["season_bytes"] is None:
         raise HTTPException(503, "Efficiency data is unavailable right now.")
-    return Response(_STATE["season_bytes"], media_type="application/json", headers={"Cache-Control": "public, max-age=300"})
+    return Response(
+        _STATE["season_bytes"],
+        media_type="application/json",
+        headers={"Cache-Control": "public, max-age=60, must-revalidate", "ETag": f'"{_STATE["ver"]}"'},
+    )
 
 
 @router.get("/api/efficiency/week/{week}")
@@ -173,7 +181,7 @@ def app_js():
 def efficiency_page():
     if _STATE["page"] is None:
         raise HTTPException(503, "Efficiency page is unavailable right now.")
-    return _STATE["page"]
+    return HTMLResponse(_STATE["page"], headers={"Cache-Control": "no-cache"})
 
 
 APP = {
