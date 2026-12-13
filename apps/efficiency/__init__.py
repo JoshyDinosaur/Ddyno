@@ -38,11 +38,12 @@ _STATE: dict = {
 
 try:
     _STATE["season_bytes"] = _SEASON_PATH.read_bytes()
+    _games_bytes = _GAMES_PATH.read_bytes()
     _STATE["season"] = json.loads(_STATE["season_bytes"])
-    _STATE["games"] = json.loads(_GAMES_PATH.read_bytes())
+    _STATE["games"] = json.loads(_games_bytes)
     _STATE["style"] = _STYLE_PATH.read_bytes()
     _STATE["app"] = _APP_PATH.read_bytes()
-    _ver = hashlib.sha1(_STATE["season_bytes"] + _STATE["style"] + _STATE["app"]).hexdigest()[:8]
+    _ver = hashlib.sha1(_STATE["season_bytes"] + _games_bytes + _STATE["style"] + _STATE["app"]).hexdigest()[:8]
     _STATE["ver"] = _ver
     _STATE["page"] = _PAGE_PATH.read_text(encoding="utf-8").replace("__VER__", _ver)
 
@@ -52,6 +53,7 @@ try:
     def_map = {p["id"]: p for p in season.get("def_players", [])}
     _STATE["off_map"] = off_map
     _STATE["def_map"] = def_map
+    off_yds_idx = games["off_cols"].index("yards")
 
     # Pre-index per-week player game logs into serialized JSON bytes for instant /api/efficiency/week/{w}
     week_buckets: dict[int, dict] = defaultdict(
@@ -62,12 +64,30 @@ try:
         if not pinfo:
             continue
         for sc in ("whole", "comp"):
-            for row in scopes.get(sc, []):
+            sc_rows = scopes.get(sc, [])
+            cum_yds = 0
+            for idx_g, row in enumerate(sc_rows):
                 wk = int(row[0])
-                # [id, name, short, pos, grp, num, team, opp, home, gid, ...stats]
+                g_yds = row[5 + off_yds_idx] or 0
+                cum_yds += g_yds
+                l3_slice = sc_rows[max(0, idx_g - 2) : idx_g + 1]
+                l3_yds_pg = round(sum((r[5 + off_yds_idx] or 0) for r in l3_slice) / len(l3_slice), 1)
+                if idx_g > 0:
+                    prior = sc_rows[idx_g - 1]
+                    last_g_yds = prior[5 + off_yds_idx]
+                    prior_wk = int(prior[0])
+                    prior_opp = str(prior[3])
+                else:
+                    last_g_yds = None
+                    prior_wk = None
+                    prior_opp = None
+                yds_pg = round(cum_yds / (idx_g + 1), 1)
+                yds_rec = [l3_yds_pg, last_g_yds, yds_pg, idx_g + 1, len(l3_slice), prior_wk, prior_opp]
+                # [id, name, short, pos, grp, num, team, opp, home, gid, ...stats, yds_rec]
                 week_buckets[wk]["off"][sc].append(
                     [pid, pinfo["name"], pinfo["short"], pinfo["pos"], pinfo["grp"], pinfo["num"], row[2], row[3], row[4], row[1]]
                     + row[5:]
+                    + [yds_rec]
                 )
     for pid, scopes in games.get("def", {}).items():
         pinfo = def_map.get(pid)
@@ -121,7 +141,11 @@ def api_efficiency_week(week: int):
     raw = _STATE["week_cache"].get(week)
     if raw is None:
         raise HTTPException(404, f"Week {week} efficiency data is unavailable.")
-    return Response(raw, media_type="application/json", headers={"Cache-Control": "public, max-age=300"})
+    return Response(
+        raw,
+        media_type="application/json",
+        headers={"Cache-Control": "public, max-age=60, must-revalidate", "ETag": f'"{_STATE["ver"]}"'},
+    )
 
 
 @router.get("/api/efficiency/player/{player_id}")
