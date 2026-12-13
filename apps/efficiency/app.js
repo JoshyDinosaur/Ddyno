@@ -5,6 +5,7 @@
   var BAD = '#F5653B';
   var GOLD = '#E5B85C';
   var MINUS = '−';
+  var VER = (document.body && document.body.getAttribute('data-v')) || '5';
 
   var D = null;
   var WEEK_CACHE = {};
@@ -211,6 +212,25 @@
       '<span class="rec-seq">W' + wk + ' ' + esc(opp) + dTag + '</span></div></td>';
   }
 
+  function renderYdsPgCell(yrec) {
+    if (!yrec || yrec[2] == null) return '<td>—</td>';
+    return '<td>' + num(yrec[2], 1) + '</td>';
+  }
+
+  function renderL3YdsCell(yrec) {
+    if (!yrec || yrec[0] == null) return '<td>—</td>';
+    var gTag = yrec[4] ? (yrec[4] + 'G') : '';
+    return '<td><div class="rec-cell"><span class="rec-val">' + num(yrec[0], 1) + '</span>' +
+      (gTag ? '<span class="rec-seq">' + gTag + '</span>' : '') + '</div></td>';
+  }
+
+  function renderLastYdsCell(yrec) {
+    if (!yrec || yrec[1] == null) return '<td>—</td>';
+    var sub = yrec[5] != null ? ('W' + yrec[5] + (yrec[6] ? ' ' + esc(yrec[6]) : '')) : '';
+    return '<td><div class="rec-cell"><span class="rec-val">' + yrec[1] + '</span>' +
+      (sub ? '<span class="rec-seq">' + sub + '</span>' : '') + '</div></td>';
+  }
+
   function teamRecency(teamObj, scope, side) {
     var wks = teamObj.by_week || [];
     if (!wks.length) return null;
@@ -350,24 +370,28 @@
     if (isSeason) {
       var list = side === 'off' ? D.off_players : D.def_players;
       var recKey = S.scope === 'comp' ? 'rec_comp' : 'rec_whole';
+      var ydsKey = S.scope === 'comp' ? 'yds_comp' : 'yds_whole';
       list.forEach(function (p) {
         var arr = p[S.scope];
         if (!arr) return;
         rows.push({
           id: p.id, name: p.name, short: p.short, pos: p.pos, grp: p.grp,
           num: p.num, team: p.team, gp: p.gp, opp: null, home: null, stats: arr,
-          rec: p[recKey] || null
+          rec: p[recKey] || null,
+          ydsRec: side === 'off' ? (p[ydsKey] || null) : null
         });
       });
     } else {
       var wkObj = WEEK_CACHE[Number(S.week)];
       if (!wkObj) return [];
       var wList = wkObj[side][S.scope] || [];
+      var nStatCols = side === 'off' ? D.off_cols.length : D.def_cols.length;
       wList.forEach(function (r) {
         rows.push({
           id: r[0], name: r[1], short: r[2], pos: r[3], grp: r[4],
           num: r[5], team: r[6], opp: r[7], home: r[8], gid: r[9],
-          gp: 1, stats: r.slice(10), rec: null
+          gp: 1, stats: r.slice(10, 10 + nStatCols), rec: null,
+          ydsRec: side === 'off' ? (r[10 + nStatCols] || null) : null
         });
       });
     }
@@ -397,6 +421,15 @@
       } else if (sk === '_last') {
         va = a.rec ? a.rec[4] : null;
         vb = b.rec ? b.rec[4] : null;
+      } else if (sk === '_l3_yds') {
+        va = a.ydsRec ? a.ydsRec[0] : null;
+        vb = b.ydsRec ? b.ydsRec[0] : null;
+      } else if (sk === '_last_yds') {
+        va = a.ydsRec ? a.ydsRec[1] : null;
+        vb = b.ydsRec ? b.ydsRec[1] : null;
+      } else if (sk === '_yds_pg') {
+        va = a.ydsRec ? a.ydsRec[2] : null;
+        vb = b.ydsRec ? b.ydsRec[2] : null;
       } else {
         va = a.stats[colIdx];
         vb = b.stats[colIdx];
@@ -455,6 +488,9 @@
       { k: 'epa_catch', lbl: 'EPA/CATCH', hiPos: 'TE' },
       { k: 'expl', lbl: 'EXPL %' },
       { k: 'yards', lbl: 'YDS' },
+      { k: '_yds_pg', lbl: 'YDS/G' },
+      { k: '_l3_yds', lbl: 'L3G YDS/G' },
+      { k: '_last_yds', lbl: 'LAST G YDS' },
       { k: 'tds', lbl: 'TD' }
     ]);
     var defCols = [
@@ -509,6 +545,9 @@
           '<td>' + sgn(st[I.epa_catch]) + '</td>' +
           '<td>' + pct(st[I.expl]) + '</td>' +
           '<td>' + st[I.yards] + '</td>' +
+          renderYdsPgCell(r.ydsRec) +
+          renderL3YdsCell(r.ydsRec) +
+          renderLastYdsCell(r.ydsRec) +
           '<td>' + st[I.tds] + '</td>' +
           '</tr>';
       } else {
@@ -747,7 +786,7 @@
       finish(PLAYER_CACHE[key]);
       return;
     }
-    var url = '/api/efficiency/player/' + encodeURIComponent(pid) + (sideHint ? ('?side=' + sideHint) : '');
+    var url = '/api/efficiency/player/' + encodeURIComponent(pid) + '?v=' + encodeURIComponent(VER) + (sideHint ? ('&side=' + sideHint) : '');
     fetch(url)
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { PLAYER_CACHE[key] = j; finish(j); })
@@ -1002,7 +1041,7 @@
       return;
     }
     $('#boardCount').textContent = 'LOADING WEEK ' + wk + ' DATA…';
-    fetch('/api/efficiency/week/' + wk)
+    fetch('/api/efficiency/week/' + wk + '?v=' + encodeURIComponent(VER))
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) {
         WEEK_CACHE[wk] = j;
@@ -1251,7 +1290,6 @@
     });
   }
 
-  var VER = (document.body && document.body.getAttribute('data-v')) || '4';
   fetch('/api/efficiency?v=' + encodeURIComponent(VER))
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (j) { D = j; init(); })

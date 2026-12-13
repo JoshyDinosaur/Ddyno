@@ -88,7 +88,7 @@ def _ssl_context():
 
 
 def fetch_file(url: str, dest: Path, max_age_hours: float = 4.0) -> Path:
-    if dest.exists() and (time.time() - dest.stat().st_mtime) < max_age_hours * 3600:
+    if dest.exists() and (os.environ.get("OFFLINE_CACHE") == "1" or (time.time() - dest.stat().st_mtime) < max_age_hours * 3600):
         return dest
     ctx = _ssl_context()
     for i in range(4):
@@ -390,12 +390,17 @@ def build():
         return {
             "plays": 0, "epa": 0.0, "succ": 0, "db": 0, "db_epa": 0.0,
             "rushes": 0, "rush_epa": 0.0, "targets": 0, "rec": 0,
-            "tgt_epa": 0.0, "catch_epa": 0.0, "yards": 0, "tds": 0,
+            "tgt_epa": 0.0, "catch_epa": 0.0, "pass_yds": 0.0, "rush_yds": 0.0, "rec_yds": 0.0, "tds": 0,
             "fd": 0, "expl": 0, "cpoe_sum": 0.0, "cpoe_n": 0,
             "adot_sum": 0.0, "adot_n": 0, "yac_sum": 0.0, "yac_n": 0,
         }
 
-    def pack_off(a: dict) -> list:
+    def pos_yards(a: dict, grp: str) -> float:
+        if grp == "QB":
+            return a["pass_yds"] + a["rush_yds"]
+        return a["rush_yds"] + a["rec_yds"]
+
+    def pack_off(a: dict, grp: str = "WR") -> list:
         p = a["plays"]
         return [
             p,
@@ -410,7 +415,7 @@ def build():
             a["rec"],
             r_or_none(a["tgt_epa"], a["targets"]),
             r_or_none(a["catch_epa"], a["rec"]),
-            int(round(a["yards"])),
+            int(round(pos_yards(a, grp))),
             int(a["tds"]),
             int(a["fd"]),
             r_or_none(a["expl"], p),
@@ -583,10 +588,10 @@ def build():
         if pid_p and (is_db == 1 or is_pa == 1):
             touch_player_meta(off_meta, pid_p, clean_nm(passer_nm[i]), ptm, "QB", False)
             off_meta[pid_p]["role_counts"]["QB"] += 1
-            r_entry = off_roles.setdefault(pid_p, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
+            r_entry = off_roles.setdefault(pid_p, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "pass_yds": 0.0, "rush_yds": 0.0, "rec_yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
             r_entry["db"] = 1
             if is_cp == 1:
-                r_entry["yds"] += yds
+                r_entry["pass_yds"] += yds
             if ptd == 1:
                 r_entry["td"] = 1
             if is_pa == 1 and cpoe is not None and not np.isnan(cpoe):
@@ -596,25 +601,24 @@ def build():
             fb = "QB" if is_scr == 1 else "RB"
             touch_player_meta(off_meta, pid_r, clean_nm(rusher_nm[i]), ptm, fb, False)
             off_meta[pid_r]["role_counts"][fb] += 1
-            r_entry = off_roles.setdefault(pid_r, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
+            r_entry = off_roles.setdefault(pid_r, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "pass_yds": 0.0, "rush_yds": 0.0, "rec_yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
             if is_scr == 1:
                 r_entry["db"] = 1
             r_entry["rush"] = 1
-            r_entry["yds"] += yds
+            r_entry["rush_yds"] += yds
             if rtd == 1:
                 r_entry["td"] = 1
 
         if pid_c and is_pa == 1:
             touch_player_meta(off_meta, pid_c, clean_nm(rec_nm[i]), ptm, "WR", False)
             off_meta[pid_c]["role_counts"]["WR"] += 1
-            r_entry = off_roles.setdefault(pid_c, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
+            r_entry = off_roles.setdefault(pid_c, {"db": 0, "rush": 0, "tgt": 0, "rec": 0, "pass_yds": 0.0, "rush_yds": 0.0, "rec_yds": 0.0, "td": 0, "cpoe": None, "adot": None, "yac": None})
             r_entry["tgt"] = 1
             if air is not None and not np.isnan(air):
                 r_entry["adot"] = float(air)
             if is_cp == 1:
                 r_entry["rec"] = 1
-                if pid_c != pid_p:  # avoid double counting rare self-pass
-                    r_entry["yds"] += yds
+                r_entry["rec_yds"] += yds
                 if ptd == 1:
                     r_entry["td"] = 1
                 if yac is not None and not np.isnan(yac):
@@ -633,7 +637,9 @@ def build():
                         target["succ"] += succ
                         target["fd"] += fd
                         target["expl"] += expl
-                        target["yards"] += role["yds"]
+                        target["pass_yds"] += role["pass_yds"]
+                        target["rush_yds"] += role["rush_yds"]
+                        target["rec_yds"] += role["rec_yds"]
                         target["tds"] += role["td"]
                         if role["db"]:
                             target["db"] += 1
@@ -748,6 +754,24 @@ def build():
         last_epa = r_or_none(last_acc["epa"], last_plays)
         return [l3_epa, int(l3_plays), trend, g_epas, last_epa, last_plays, int(last_wk), str(last_opp)]
 
+    def pack_off_yds(g_list, grp: str):
+        if not g_list:
+            return None
+        last3 = g_list[-3:]
+        l3_sum = sum(pos_yards(v[4], grp) for _, v in last3)
+        tot_sum = sum(pos_yards(v[4], grp) for _, v in g_list)
+        last_wk, _, last_opp, _, last_acc = g_list[-1][1]
+        # [l3_yds_pg, last_g_yds, yds_pg, gp, l3_g, last_wk, last_opp]
+        return [
+            round(l3_sum / len(last3), 1),
+            int(round(pos_yards(last_acc, grp))),
+            round(tot_sum / len(g_list), 1),
+            len(g_list),
+            len(last3),
+            int(last_wk),
+            str(last_opp),
+        ]
+
     off_players_out = []
     off_games_out = {}
     for pid, meta in off_meta.items():
@@ -757,6 +781,7 @@ def build():
         # Ensure fallback pos group matches actual dominant play role if roster lacked pos
         if meta["grp"] not in ("QB", "RB", "WR", "TE") and meta["role_counts"]:
             meta["grp"] = max(meta["role_counts"], key=meta["role_counts"].get)
+        grp = meta["grp"]
         c_acc = off_season["comp"].get(pid)
         g_whole = sorted(off_games["whole"][pid].items(), key=lambda kv: (kv[1][0], kv[0]))
         g_comp = sorted(off_games["comp"][pid].items(), key=lambda kv: (kv[1][0], kv[0]))
@@ -765,18 +790,20 @@ def build():
             "name": meta["name"],
             "short": meta["short"],
             "pos": meta["pos"],
-            "grp": meta["grp"],
+            "grp": grp,
             "num": meta["num"],
             "team": meta["team"],
             "gp": len(g_whole),
-            "whole": pack_off(w_acc),
-            "comp": pack_off(c_acc) if c_acc and c_acc["plays"] > 0 else None,
+            "whole": pack_off(w_acc, grp),
+            "comp": pack_off(c_acc, grp) if c_acc and c_acc["plays"] > 0 else None,
             "rec_whole": pack_recency(g_whole, False),
             "rec_comp": pack_recency(g_comp, False),
+            "yds_whole": pack_off_yds(g_whole, grp),
+            "yds_comp": pack_off_yds(g_comp, grp),
         })
         off_games_out[pid] = {
-            "whole": [[v[0], gid, v[1], v[2], v[3]] + pack_off(v[4]) for gid, v in g_whole],
-            "comp": [[v[0], gid, v[1], v[2], v[3]] + pack_off(v[4]) for gid, v in g_comp],
+            "whole": [[v[0], gid, v[1], v[2], v[3]] + pack_off(v[4], grp) for gid, v in g_whole],
+            "comp": [[v[0], gid, v[1], v[2], v[3]] + pack_off(v[4], grp) for gid, v in g_comp],
         }
     off_players_out.sort(key=lambda p: (-p["whole"][0], -(p["whole"][1] or 0)))
 
@@ -823,6 +850,7 @@ def build():
         "off_cols": OFF_COLS,
         "def_cols": DEF_COLS,
         "rec_cols": ["l3_epa", "l3_plays", "trend", "g_epas", "last_epa", "last_plays", "last_wk", "last_opp"],
+        "yds_cols": ["l3_yds_pg", "last_g_yds", "yds_pg", "gp", "l3_g", "last_wk", "last_opp"],
         "team_off_cols": TEAM_OFF_COLS,
         "team_def_cols": TEAM_DEF_COLS,
         "teams": teams_out,
