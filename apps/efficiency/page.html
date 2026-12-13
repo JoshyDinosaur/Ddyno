@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/efficiency/style.css?v=2">
+<link rel="stylesheet" href="/efficiency/style.css?v=3">
 </head>
 <body>
 <header class="masthead">
@@ -110,6 +110,12 @@
   </div>
 </main>
 
+<div class="sticky-head-dock" id="stickyHeadDock" hidden aria-hidden="false">
+  <div class="sticky-head-clip" id="stickyHeadClip">
+    <table class="eff-tbl sticky-head-tbl" id="stickyHeadTbl"></table>
+  </div>
+</div>
+
 <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerName" hidden>
   <div class="drawer-head">
@@ -136,6 +142,6 @@
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
 
-<script src="/efficiency/app.js"></script>
+<script src="/efficiency/app.js?v=2"></script>
 </body>
 </html>

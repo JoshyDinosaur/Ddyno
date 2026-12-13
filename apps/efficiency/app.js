@@ -434,6 +434,7 @@
     }).join('') : '<tr><td colspan="' + cols.length + '" class="empty-row">No players match the current filters. Try lowering Min Plays or clearing your search.</td></tr>') + '</tbody>';
 
     $('#boardTbl').innerHTML = thead + tbody;
+    rebuildStickyHeader();
   }
 
   function renderTeamsBoard() {
@@ -524,6 +525,73 @@
         '</tr>';
     }).join('') + '</tbody>';
     $('#boardTbl').innerHTML = thead + tbody;
+    rebuildStickyHeader();
+  }
+
+  /* ---------- Synced Fixed Column Header Dock ---------- */
+  var stickyRaf = 0;
+  var syncingScroll = false;
+
+  function syncStickyColWidths() {
+    var srcTbl = $('#boardTbl'), dstTbl = $('#stickyHeadTbl');
+    if (!srcTbl || !dstTbl) return;
+    var srcThs = srcTbl.querySelectorAll('thead th');
+    var dstThs = dstTbl.querySelectorAll('thead th');
+    if (!srcThs.length || srcThs.length !== dstThs.length) return;
+    dstTbl.style.width = srcTbl.getBoundingClientRect().width + 'px';
+    for (var i = 0; i < srcThs.length; i++) {
+      var w = srcThs[i].getBoundingClientRect().width + 'px';
+      dstThs[i].style.width = w;
+      dstThs[i].style.minWidth = w;
+      dstThs[i].style.maxWidth = w;
+    }
+  }
+
+  function updateStickyHeaderPosition() {
+    var dock = $('#stickyHeadDock'), clip = $('#stickyHeadClip'), wrap = $('#boardWrap');
+    var cmd = $('#cmdBar'), srcTbl = $('#boardTbl');
+    if (!dock || !clip || !wrap || !cmd || !srcTbl) return;
+    var thead = srcTbl.querySelector('thead');
+    if (!thead || $('#app').hidden) {
+      dock.hidden = true;
+      return;
+    }
+    var cmdBottom = Math.round(cmd.getBoundingClientRect().bottom);
+    var wrapRect = wrap.getBoundingClientRect();
+    var theadRect = thead.getBoundingClientRect();
+    var show = theadRect.top < cmdBottom && wrapRect.bottom > cmdBottom + theadRect.height + 16;
+    if (!show) {
+      dock.hidden = true;
+      return;
+    }
+    var wasHidden = dock.hidden;
+    dock.style.top = cmdBottom + 'px';
+    clip.style.marginLeft = wrapRect.left + 'px';
+    clip.style.width = wrapRect.width + 'px';
+    if (wasHidden) {
+      dock.hidden = false;
+      syncStickyColWidths();
+    }
+    syncingScroll = true;
+    clip.scrollLeft = wrap.scrollLeft;
+    syncingScroll = false;
+  }
+
+  function scheduleStickyUpdate() {
+    if (stickyRaf) return;
+    stickyRaf = requestAnimationFrame(function () {
+      stickyRaf = 0;
+      updateStickyHeaderPosition();
+    });
+  }
+
+  function rebuildStickyHeader() {
+    var srcThead = $('#boardTbl thead'), dstTbl = $('#stickyHeadTbl'), dock = $('#stickyHeadDock');
+    if (!srcThead || !dstTbl || !dock) return;
+    dstTbl.innerHTML = '';
+    dstTbl.appendChild(srcThead.cloneNode(true));
+    syncStickyColWidths();
+    updateStickyHeaderPosition();
   }
 
   /* ---------- Player Efficiency Drawer ---------- */
@@ -936,14 +1004,14 @@
       }
     });
 
-    $('#boardTbl').addEventListener('click', function (e) {
+    function handleHeaderSortClick(e) {
       var th = e.target.closest('th[data-sort]');
       if (th) {
         var k = th.getAttribute('data-sort');
         if (S.sortKey === k) S.sortDir = S.sortDir === 'desc' ? 'asc' : 'desc';
         else { S.sortKey = k; S.sortDir = (S.view === 'def' && (k === 'epa_play' || k === 'total_epa' || k === 'epa_pass' || k === 'epa_run')) ? 'asc' : 'desc'; }
         renderBoard();
-        return;
+        return true;
       }
       var tth = e.target.closest('th[data-tsort]');
       if (tth) {
@@ -951,8 +1019,45 @@
         if (S.teamSortKey === tk) S.teamSortDir = S.teamSortDir === 'desc' ? 'asc' : 'desc';
         else { S.teamSortKey = tk; S.teamSortDir = tk.indexOf('def_') === 0 ? 'asc' : 'desc'; }
         renderBoard();
-        return;
+        return true;
       }
+      return false;
+    }
+
+    $('#stickyHeadTbl').addEventListener('click', function (e) {
+      handleHeaderSortClick(e);
+    });
+
+    $('#boardWrap').addEventListener('scroll', function () {
+      if (syncingScroll || $('#stickyHeadDock').hidden) return;
+      syncingScroll = true;
+      $('#stickyHeadClip').scrollLeft = $('#boardWrap').scrollLeft;
+      syncingScroll = false;
+    }, { passive: true });
+
+    $('#stickyHeadClip').addEventListener('scroll', function () {
+      if (syncingScroll) return;
+      syncingScroll = true;
+      $('#boardWrap').scrollLeft = $('#stickyHeadClip').scrollLeft;
+      syncingScroll = false;
+    }, { passive: true });
+
+    window.addEventListener('scroll', scheduleStickyUpdate, { passive: true });
+    window.addEventListener('resize', function () {
+      syncStickyColWidths();
+      scheduleStickyUpdate();
+    }, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      var ro = new ResizeObserver(function () {
+        syncStickyColWidths();
+        scheduleStickyUpdate();
+      });
+      ro.observe($('#cmdBar'));
+      ro.observe($('#boardWrap'));
+    }
+
+    $('#boardTbl').addEventListener('click', function (e) {
+      if (handleHeaderSortClick(e)) return;
       var tmRow = e.target.closest('tr[data-tm-row]');
       if (tmRow) {
         S.team = tmRow.getAttribute('data-tm-row');
